@@ -1,0 +1,10 @@
+{
+  "pending": {},
+  "learned": [],
+  "section_log": [],
+  "decision_log": [],
+  "edit_log": [],
+  "bandit_memory": [],
+  "last_arm": "BALANCED",
+  "last_preds": {}
+}
