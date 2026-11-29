@@ -167,13 +167,15 @@ def gemini_generate(client, contents, config=None):
     models_to_try = list(dict.fromkeys([primary] + _gemini_model_candidates))[:3]
     last_err = None
     for m_name in models_to_try:
-        for _ in range(3):
+        for attempt in range(3):
             try:
+                print(f"[GEMINI] Appel à {m_name} (tentative {attempt + 1}/3)...", flush=True)
                 return client.models.generate_content(model=m_name, contents=contents, config=config)
             except Exception as e:
                 last_err = e
                 s = str(e)
                 if "503" in s or "429" in s or "UNAVAILABLE" in s or "RESOURCE_EXHAUSTED" in s:
+                    print(f"[GEMINI] Quota/Indisponible sur {m_name}, pause 10s...", flush=True)
                     time.sleep(10)   # quota gratuit: on attend plus longtemps que le bot
                     continue
                 break
@@ -360,15 +362,19 @@ def overlap(title, ref):
     words = [w for w in re.findall(r"[a-z0-9]+", title.lower()) if len(w) > 3]
     return sum(w in ref.lower() for w in words) / len(words) if words else 0.0
 
-def reference_check(plain, by_paragraph=False):
-    refs = split_references(plain, by_paragraph)
-    flags = []
-    for n, ref in refs:
-        msg = check_reference(n, ref)
-        if msg:
-            flags.append(msg)
-        time.sleep(0.2)
-    return len(refs), flags
+
+def crossref(url, params=None):
+    params = dict(params or {})
+    if MAILTO:
+        params["mailto"] = MAILTO
+    try:
+        r = requests.get(url, params=params, timeout=8)
+        if r.status_code == 200:
+            return r.json().get("message")
+    except requests.RequestException:
+        pass
+    return None
+
 
 def check_reference(n, ref):
     m = DOI_RE.search(ref)
@@ -395,14 +401,16 @@ def check_reference(n, ref):
 
 def reference_check(plain, by_paragraph=False):
     refs = split_references(plain, by_paragraph)
+    print(f"[CROSSREF] Vérification de {len(refs)} références...", flush=True)
     flags = []
-    for n, ref in refs:
+    for idx, (n, ref) in enumerate(refs, 1):
+        if idx % 10 == 0 or idx == len(refs):
+            print(f"[CROSSREF] {idx}/{len(refs)} traitées...", flush=True)
         msg = check_reference(n, ref)
         if msg:
             flags.append(msg)
         time.sleep(0.2)
     return len(refs), flags
-
 
 # ==========================================
 # 3. ÉTAT
