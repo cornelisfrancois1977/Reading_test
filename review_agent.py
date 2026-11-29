@@ -118,9 +118,11 @@ def get_gemini_client():
         api_key = os.environ.get("GEMINI_API_KEY")
         if not api_key:
             return None
-        _gemini_client = genai.Client(api_key=api_key)
+        _gemini_client = genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(timeout=90_000)  # 90 secondes max par requête
+        )
     return _gemini_client
-
 
 def get_gemini_model(client):
     """Modèle préféré (GEMINI_MODEL, par défaut gemini-3.5-flash) s'il existe; sinon auto-détection du dernier Flash
@@ -586,7 +588,11 @@ def build_prompt(marked, exemplars):
 
 def review_article(state, marked, plain, stem, today, is_docx=False):
     n_refs, flags = reference_check(plain, by_paragraph=is_docx)
-    rv = llm_review(build_prompt(marked, pick_exemplars(state)))
+    if len(marked) > 95000:
+        prompt_text = marked[:80000] + "\n\n[... milieu du document tronqué pour limite de contexte ...]\n\n" + marked[-15000:]
+    else:
+        prompt_text = marked
+    rv = llm_review(build_prompt(prompt_text, pick_exemplars(state)))
     sev_raw, texts = {}, {}
     for s in rv.sections:
         if s.section in SECTIONS and s.section not in texts:
@@ -613,9 +619,8 @@ def review_article(state, marked, plain, stem, today, is_docx=False):
     state["pending"][stem] = {"date": today, "study_type": rv.study_type, "agent_raw": sev_raw, "score": round(score, 3),
                               "arm": arm, "decision": decision, "context": ctx, "refs": n_refs, "flagged": len(flags)}
     state["last_arm"], state["last_preds"] = arm, preds
-    print(f"[REVIEW] {stem}: score {score:.2f}, posture {arm}, recommandation {decision}")
+    print(f"[REVIEW] {stem}: score {score:.2f}, posture {arm}, recommandation {decision}", flush=True)
     return report
-
 
 def review_inbox(state, today):
     done = []
