@@ -1,5 +1,34 @@
 {
-  "pending": {},
+  "pending": {
+    "SCI-26-3214_Proof_hi": {
+      "date": "2026-11-29",
+      "study_type": "narrative review",
+      "agent_raw": {
+        "general": 0.0,
+        "title": 0.0,
+        "abstract": 0.0,
+        "introduction": 0.0,
+        "methods": 1.0,
+        "results": 0.0,
+        "discussion": 0.0,
+        "references": 0.0,
+        "figures": 0.0,
+        "tables": 0.0
+      },
+      "score": 0.19,
+      "arm": "BALANCED",
+      "decision": "accept",
+      "context": [
+        0.9116,
+        0.0,
+        0.0,
+        0.19047619047619047,
+        0.0
+      ],
+      "refs": 0,
+      "flagged": 0
+    }
+  },
   "learned": [],
   "section_log": [],
   "decision_log": [],

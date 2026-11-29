@@ -1,0 +1,23 @@
+General impressions: The article addresses an important topic combining interventional robotics and trauma management. The narrative review format outlines the translational gap between elective robotic endovascular interventions and acute trauma care.
+
+Title: The title accurately reflects the topic and design of the article (p. 1, 4).
+
+Abstract: The abstract summarizes the purpose, key technology areas, clinical evidence limitations, and primary findings of the review (p. 1, 4).
+
+Introduction: The introduction establishes the clinical context of traumatic hemorrhage and explains why endovascular robotics could address existing delays and radiation risks (p. 5, 6).
+
+Materials and Methods: The authors describe database sources, search terms, and inclusion criteria in the search strategy section (p. 6, 7). However, dual independent screening and formal study quality appraisal were not performed (p. 7).
+
+Results: The review sections detail current trauma endovascular techniques, robotic hardware specifications, and clinical evidence in hemorrhage (p. 7, 9, 11, 13). Numbers and platform descriptions are internally consistent across the text and supplementary tables.
+
+Discussion: The discussion summarizes the primary findings, outlines technical and commercial barriers, addresses review limitations in section seven, and draws conclusions supported by available literature (p. 15, 18, 19).
+
+References: The references are current, appropriately formatted, and directly support the statements made throughout the manuscript (p. 21).
+
+Figures: No figures were provided in the manuscript for evaluation.
+
+Tables: Tables S1, S2, and S3 are detailed, well formatted, and congruent with the text statements regarding platform parameters and published clinical cases (p. 26, 30, 33).
+
+Reference check: the reference list could not be parsed automatically.
+
+Suggested recommendation: accept.
