@@ -31,7 +31,7 @@ jobs:
         run: python -u review_agent.py --selftest
 
       - name: Cycle (learn from final/, review articles/inbox/, update stats.md)
-        timeout-minutes: 10
+        run: python -u review_agent.py
         env:
           PYTHONUNBUFFERED: "1"
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -43,7 +43,7 @@ jobs:
           GEMINI_FALLBACK_MODEL: ${{ vars.GEMINI_FALLBACK_MODEL }}
           KEEP_PDF: ${{ vars.KEEP_PDF }}
         run: python -u review_agent.py
-
+        
       - name: Commit state, reports, stats and removal of processed PDFs
         run: |
           git config user.name "review-agent"
