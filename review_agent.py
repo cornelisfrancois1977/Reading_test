@@ -163,31 +163,20 @@ def get_gemini_model(client):
     print(f"[GEMINI] Modèle retenu : {_resolved_gemini_model}")
     return _resolved_gemini_model
 
-
 def gemini_generate(client, contents, config=None):
     primary = get_gemini_model(client)
     fallback = os.environ.get("GEMINI_FALLBACK_MODEL") or "gemini-3.5-flash"
-    models_to_try = list(dict.fromkeys([primary, fallback] + _gemini_model_candidates))[:4]
+    models_to_try = list(dict.fromkeys([primary] + _gemini_model_candidates + [fallback]))
     print(f"[GEMINI] Chaîne de modèles : {models_to_try}", flush=True)
     last_err = None
     for m_name in models_to_try:
-        for attempt in range(2):
-            try:
-                print(f"[GEMINI] Appel à {m_name} (tentative {attempt + 1}/2)...", flush=True)
-                return client.models.generate_content(model=m_name, contents=contents, config=config)
-            except Exception as e:
-                last_err = e
-                s = str(e)
-                print(f"[GEMINI] Échec sur {m_name} : {s[:160]}", flush=True)
-                if "503" in s or "429" in s or "UNAVAILABLE" in s or "RESOURCE_EXHAUSTED" in s:
-                    if attempt == 0:
-                        time.sleep(5)
-                        continue
-                break
+        try:
+            print(f"[GEMINI] Appel à {m_name}...", flush=True)
+            return client.models.generate_content(model=m_name, contents=contents, config=config)
+        except Exception as e:
+            last_err = e
+            print(f"[GEMINI] Échec sur {m_name} : {str(e)[:160]}", flush=True)
     raise last_err if last_err else RuntimeError("Gemini: aucun modèle essayé.")
-
-
-
 
 def gemini_structured(prompt, schema, temperature=0.0):
     client = get_gemini_client()
