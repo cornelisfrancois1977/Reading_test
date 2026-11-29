@@ -1,0 +1,45 @@
+name: review-agent
+
+on:
+  push:
+    paths:
+      - "articles/inbox/**"
+      - "final/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: review-agent
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install numpy scikit-learn pydantic pypdf requests google-genai
+
+      - name: Selftest
+        run: python review_agent.py --selftest
+
+      - name: Cycle (learn from final/, review articles/inbox/, update stats.md)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CROSSREF_MAILTO: ${{ secrets.CROSSREF_MAILTO }}
+        run: python review_agent.py
+
+      - name: Commit state, reports, stats and removal of processed PDFs
+        run: |
+          git config user.name "review-agent"
+          git config user.email "review-agent@users.noreply.github.com"
+          git add -A
+          git commit -m "Review agent cycle" || echo "Nothing to commit"
+          git pull --rebase
+          git push

@@ -1,0 +1,706 @@
+"""
+Review Agent v1.0: relecture post-publication d'articles (modèle JVIR) avec apprentissage.
+Même architecture que growth_agent.py: état JSON persistant, Gemini en sortie structurée,
+bandit contextuel (Ridge par posture + exploration), signal appris sur l'écart observé, selftest, DRY_RUN.
+
+Usage:
+    python review_agent.py              # cycle normal: apprend de final/, relit articles/inbox/, met à jour stats.md
+    python review_agent.py --stats      # affiche et écrit les statistiques seulement
+    python review_agent.py --selftest   # tests internes (sans réseau)
+
+Dossiers (le nom de fichier sans extension relie les trois):
+    articles/inbox/<nom>.pdf       PDF à relire (supprimé après le rapport, sauf KEEP_PDF=1)
+    reports/<nom>_review.txt       brouillon écrit par l'agent
+    final/<nom>.txt                VOTRE relecture finale; première ligne optionnelle "DECISION: major"
+    state/agent_state.json         mémoire de l'agent
+
+Variables d'environnement:
+    GEMINI_API_KEY                 (clé gratuite, aistudio.google.com)
+    GEMINI_MODEL                   (défaut gemini-3.5-flash; s'il est indisponible ou si GEMINI_MODEL=auto,
+                                    auto-détection du dernier Flash comme dans le bot)
+    GEMINI_FALLBACK_MODEL
+    CROSSREF_MAILTO                (optionnel, accès Crossref plus rapide)
+    DRY_RUN=1                      (calcule et affiche, n'écrit rien, ne supprime rien)
+    KEEP_PDF=1                     (ne supprime pas le PDF après le rapport)
+
+Apprentissage, trois mécanismes:
+    1. Postures de sévérité (LENIENT, BALANCED, STRICT) choisies par un bandit contextuel. Récompense = accord
+       entre la recommandation de la posture et VOTRE décision. Contrefactuel exact: chaque relecture finale
+       met à jour les trois postures.
+    2. Biais par section: écart moyen entre votre sévérité et celle de l'agent (rétréci selon l'effectif),
+       appliqué à la décision.
+    3. Style: vos deux dernières relectures finales servent d'exemples de ton et de structure dans le prompt.
+Le bandit ne quitte BALANCED qu'après BANDIT_MIN_EPISODES relectures finales. L'agent propose, vous décidez.
+"""
+import os
+import sys
+import re
+import json
+import time
+import difflib
+import tempfile
+import traceback
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import numpy as np
+import requests
+from pypdf import PdfReader
+from sklearn.linear_model import Ridge
+from pydantic import BaseModel, Field
+try:
+    from google import genai
+    from google.genai import types
+except ImportError:
+    genai = None
+    types = None
+
+# ==========================================
+# 0. CONFIGURATION
+# ==========================================
+STATE_FILE = os.environ.get("STATE_FILE", "state/agent_state.json")
+INBOX_DIR, REPORT_DIR, FINAL_DIR = "articles/inbox", "reports", "final"
+STATS_FILE = "stats.md"
+DRY_RUN = os.environ.get("DRY_RUN", "0") == "1"
+KEEP_PDF = os.environ.get("KEEP_PDF", "0") == "1"
+GEMINI_ENABLED = os.environ.get("GEMINI_ENABLED", "1") != "0"
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash")
+MAILTO = os.environ.get("CROSSREF_MAILTO", "")
+DOI_RE = re.compile(r"10\.\d{4,9}/[^\s\"<>]+", re.I)
+
+DECISIONS = ["accept", "minor", "major", "reject"]
+DECISION_LABEL = {"accept": "accept", "minor": "minor revision", "major": "major revision", "reject": "reject"}
+SECTIONS = ["general", "title", "abstract", "introduction", "methods", "results",
+            "discussion", "references", "figures", "tables"]
+DISPLAY = {"general": "General impressions", "title": "Title", "abstract": "Abstract",
+           "introduction": "Introduction", "methods": "Materials and Methods", "results": "Results",
+           "discussion": "Discussion", "references": "References", "figures": "Figures", "tables": "Tables"}
+SECTION_W = {"general": 1.0, "title": 0.5, "abstract": 1.0, "introduction": 1.0, "methods": 2.0, "results": 2.0,
+             "discussion": 1.5, "references": 0.5, "figures": 0.5, "tables": 0.5}
+
+# Seuils (accept < c0 <= minor < c1 <= major < c2 <= reject) sur la sévérité moyenne pondérée (0 à 3).
+# Ce sont des a priori: le bandit apprend laquelle de ces trois postures colle à vos décisions.
+ARMS = {"LENIENT": (1.0, 1.6, 2.3), "BALANCED": (0.8, 1.4, 2.1), "STRICT": (0.6, 1.1, 1.8)}
+BANDIT_MIN_EPISODES = 10
+BANDIT_RIDGE_ALPHA = 1.0
+BANDIT_SWITCH_MARGIN = 0.05
+BIAS_WINDOW, BIAS_SHRINK = 30, 5.0
+EXEMPLARS_N, EXEMPLAR_CHARS = 2, 4500
+MEMORY_MAX, LOG_MAX = 600, 500
+
+
+# ==========================================
+# 1. GEMINI (même mécanique que le bot: auto-modèle, retry, repli)
+# ==========================================
+_gemini_client = None
+_resolved_gemini_model = None
+_gemini_model_candidates = []
+
+
+def get_gemini_client():
+    global _gemini_client
+    if not GEMINI_ENABLED or genai is None:
+        return None
+    if _gemini_client is None:
+        api_key = os.environ.get("GEMINI_API_KEY")
+        if not api_key:
+            return None
+        _gemini_client = genai.Client(api_key=api_key)
+    return _gemini_client
+
+
+def get_gemini_model(client):
+    """Modèle préféré (GEMINI_MODEL, par défaut gemini-3.5-flash) s'il existe; sinon auto-détection du dernier Flash
+    comme dans le bot. L'auto-détection remplit aussi la liste de secours utilisée en cas de 503/429."""
+    global _resolved_gemini_model, _gemini_model_candidates
+    if _resolved_gemini_model:
+        return _resolved_gemini_model
+    preferred = GEMINI_MODEL if GEMINI_MODEL and GEMINI_MODEL != "auto" else None
+    if preferred:
+        try:
+            client.models.get(model=preferred)
+            _resolved_gemini_model = preferred
+        except Exception as e:
+            print(f"[GEMINI] {preferred} indisponible ({e}), auto-détection.")
+    try:
+        excluded = ("audio", "tts", "image", "vision", "exp", "preview", "8b", "custom", "cyber", "live")
+        retired = re.compile(r"(?<![\d.])(?:1\.0|1\.5|2\.0|2\.5)(?![\d])")
+        candidates = []
+        for m in client.models.list():
+            name = (getattr(m, "name", "") or "").replace("models/", "")
+            methods = getattr(m, "supported_generation_methods", None) or getattr(m, "supported_actions", None) or []
+            if ("flash" in name.lower() and not any(x in name.lower() for x in excluded)
+                    and not retired.search(name.lower())):
+                if not methods or "generateContent" in methods:
+                    candidates.append(name)
+        if candidates:
+            def version_key(n):
+                nums = [int(x) for x in re.findall(r"\d+", n)]
+                return (0 if "lite" in n.lower() else 1, tuple(nums) if nums else (0,))
+            candidates.sort(key=version_key, reverse=True)
+            _gemini_model_candidates = candidates
+            if not _resolved_gemini_model:
+                _resolved_gemini_model = candidates[0]
+    except Exception as e:
+        print(f"[GEMINI] Auto-détection modèle échouée ({e}), repli par défaut.")
+    if not _resolved_gemini_model:
+        _resolved_gemini_model = os.environ.get("GEMINI_FALLBACK_MODEL", "gemini-3.8-flash")
+    print(f"[GEMINI] Modèle retenu : {_resolved_gemini_model}")
+    return _resolved_gemini_model
+
+
+def gemini_generate(client, contents, config=None):
+    primary = get_gemini_model(client)
+    models_to_try = list(dict.fromkeys([primary] + _gemini_model_candidates))[:3]
+    last_err = None
+    for m_name in models_to_try:
+        for _ in range(3):
+            try:
+                return client.models.generate_content(model=m_name, contents=contents, config=config)
+            except Exception as e:
+                last_err = e
+                s = str(e)
+                if "503" in s or "429" in s or "UNAVAILABLE" in s or "RESOURCE_EXHAUSTED" in s:
+                    time.sleep(10)   # quota gratuit: on attend plus longtemps que le bot
+                    continue
+                break
+    raise last_err if last_err else RuntimeError("Gemini: aucun modèle essayé.")
+
+
+def gemini_structured(prompt, schema, temperature=0.0):
+    client = get_gemini_client()
+    if client is None:
+        raise RuntimeError("GEMINI_API_KEY absente ou google-genai non installé.")
+    resp = gemini_generate(client, contents=prompt, config=types.GenerateContentConfig(
+        response_mime_type="application/json", response_schema=schema, temperature=temperature))
+    return schema.model_validate_json(resp.text)
+
+
+class SectionReview(BaseModel):
+    section: str = Field(description="One of: " + ", ".join(SECTIONS))
+    severity: int = Field(description="0 no issue, 1 minor issues, 2 moderate issues that lower confidence, "
+                                      "3 major flaws affecting validity")
+    text: str = Field(description="One short paragraph, at most 80 words, plain prose, page numbers in parentheses")
+
+
+class ArticleReview(BaseModel):
+    study_type: str = Field(description="Short label, e.g. retrospective cohort, randomized trial, case series, "
+                                        "technical note, narrative review")
+    sections: list[SectionReview]
+
+
+class FinalSection(BaseModel):
+    section: str = Field(description="One of: " + ", ".join(SECTIONS))
+    severity: int = Field(description="How critical the reviewer is of this section: 0 not criticized or not "
+                                      "mentioned, 1 minor, 2 moderate, 3 major")
+
+
+class FinalAssessment(BaseModel):
+    decision: str = Field(description="The reviewer's overall recommendation: accept, minor, major or reject")
+    sections: list[FinalSection]
+
+
+REVIEW_PROMPT = """You are an experienced interventional radiology researcher writing a critical post-publication review of a PUBLISHED article, following the JVIR reviewer template. The article text is below with page markers like [Page 3].
+
+Return, for each of these sections, a severity and a short paragraph: general, title, abstract, introduction, methods, results, discussion, references, figures, tables.
+
+What to assess:
+general: merit, originality, significance, interest to readership.
+title: concise, reflects content.
+abstract: stands alone, hypothesis based purpose, design and demographics, data dense results, conclusion not overstated.
+introduction: rationale, purpose, referenced background, nothing too basic, nothing that belongs in the Discussion.
+methods: IRB statement, reporting guideline, registration if a trial, eligibility, intervention detail, outcome definitions, statistical methods, reproducibility.
+results: match with announced endpoints, internal consistency of numbers, order, statistics, significant digits, confidence intervals, P values.
+discussion: opens with key findings, comparison with literature, nothing new introduced, limitations in the penultimate paragraph, conclusion justified by the data.
+references: timely, comprehensive, current, support the claims made.
+figures and tables: quality, annotation, concordance with the text, sufficient number.
+
+Severity is your honest judgment of how much each section limits the validity or the usefulness of the article. Do not inflate or deflate.
+
+Style rules for every paragraph, strictly enforced:
+Concise, maximum 80 words per paragraph.
+No bullet points, no numbered lists, no dashes of any kind (no em dash, no en dash, no hyphen used as punctuation), no markdown, no bold.
+Refer to "the authors" or "the article", never "you".
+Cite the page number for every specific criticism, for example (p. 4).
+Neutral, direct, collegial tone. State the problem and, when useful, the fix.
+No generic praise, no summary of the article, no hedging.
+Never use these words or phrases: delve, notably, it is worth noting, comprehensive, robust, underscores, highlights the importance, valuable insights, in conclusion, overall, landscape, crucial, pivotal, furthermore, moreover.
+Only criticize what you can verify in the text. If a section cannot be assessed, say so in a few words and give severity 0.
+{examples}
+ARTICLE:
+{text}
+"""
+
+FINAL_PROMPT = """Below is a reviewer's final review of a published article. Return the reviewer's overall recommendation (accept, minor, major or reject) and, for each of these sections, how critical the reviewer is: {sections}. Severity 0 means not criticized or not mentioned, 1 minor, 2 moderate, 3 major. Judge only from the review text.
+
+REVIEW:
+{text}
+"""
+
+
+def llm_review(prompt):
+    return gemini_structured(prompt, ArticleReview, temperature=0.2)
+
+
+def llm_final(text):
+    return gemini_structured(FINAL_PROMPT.format(sections=", ".join(SECTIONS), text=text), FinalAssessment)
+
+
+# ==========================================
+# 2. TEXTE, RÉFÉRENCES
+# ==========================================
+def read_pdf(path):
+    reader = PdfReader(path)
+    marked, plain = [], []
+    for i, page in enumerate(reader.pages, start=1):
+        t = page.extract_text() or ""
+        marked.append(f"[Page {i}]\n{t}")
+        plain.append(t)
+    return "\n\n".join(marked), "\n".join(plain)
+
+
+def clean(text):
+    text = re.sub(r"\s*[\u2014\u2013]\s*", ", ", text)
+    text = re.sub(r"(?m)^\s*[-*\u2022\u00b7]\s+", "", text)
+    text = re.sub(r"(?m)^\s*\d+[\.\)]\s+", "", text)
+    text = re.sub(r"\*\*|__", "", text)
+    text = re.sub(r"(?m)^#+\s*", "", text)
+    text = re.sub(r"[ \t]+,", ",", text)
+    return re.sub(r"\n{3,}", "\n\n", text).strip()
+
+
+def split_references(text):
+    heads = list(re.finditer(r"(?im)^\s*(references|reference list|bibliography)\s*$", text))
+    if not heads:
+        return []
+    parts = re.split(r"(?m)^\s*\[?(\d{1,3})[\.\]\)]\s+", text[heads[-1].end():])
+    refs, expected = [], 1
+    for i in range(1, len(parts) - 1, 2):
+        n, body = int(parts[i]), " ".join(parts[i + 1].split())
+        if n == expected:
+            refs.append([n, body])
+            expected += 1
+        elif refs:
+            refs[-1][1] += f" {n}. {body}"
+    return refs
+
+
+def overlap(title, ref):
+    words = [w for w in re.findall(r"[a-z0-9]+", title.lower()) if len(w) > 3]
+    return sum(w in ref.lower() for w in words) / len(words) if words else 0.0
+
+
+def crossref(url, params=None):
+    params = dict(params or {})
+    if MAILTO:
+        params["mailto"] = MAILTO
+    try:
+        r = requests.get(url, params=params, timeout=30)
+        if r.status_code == 200:
+            return r.json().get("message")
+    except requests.RequestException:
+        pass
+    return None
+
+
+def check_reference(n, ref):
+    m = DOI_RE.search(ref)
+    if m:
+        doi = m.group(0).rstrip(".,;)")
+        item = crossref(f"https://api.crossref.org/works/{doi}")
+        if item is None:
+            return f"Reference {n}: DOI {doi} was not found in Crossref."
+    else:
+        items = (crossref("https://api.crossref.org/works",
+                          {"query.bibliographic": ref[:300], "rows": 1}) or {}).get("items", [])
+        item = items[0] if items else None
+        if item is None:
+            return f"Reference {n}: no matching record found, verify manually."
+    title = (item.get("title") or [""])[0]
+    problems = []
+    if overlap(title, ref) < 0.6:
+        problems.append(f"the matched record is titled \"{title[:90]}\", which does not fit the citation")
+    for upd in item.get("updated-by", []) or []:
+        if str(upd.get("type", "")).lower() in ("retraction", "withdrawal", "removal"):
+            problems.append("Crossref reports a retraction or withdrawal notice")
+    return f"Reference {n}: " + "; ".join(problems) + "." if problems else None
+
+
+def reference_check(plain):
+    refs = split_references(plain)
+    flags = []
+    for n, ref in refs:
+        msg = check_reference(n, ref)
+        if msg:
+            flags.append(msg)
+        time.sleep(0.2)
+    return len(refs), flags
+
+
+# ==========================================
+# 3. ÉTAT
+# ==========================================
+def load_state():
+    if os.path.exists(STATE_FILE):
+        with open(STATE_FILE, "r") as f:
+            state = json.load(f)
+    else:
+        state = {}
+    state.setdefault("pending", {})          # relectures écrites, en attente de votre version finale
+    state.setdefault("learned", [])          # relectures finales déjà apprises
+    state.setdefault("section_log", [])      # sévérités agent (brutes) vs vos sévérités
+    state.setdefault("decision_log", [])     # décision agent vs votre décision
+    state.setdefault("edit_log", [])         # similarité brouillon/final
+    state.setdefault("bandit_memory", [])
+    state.setdefault("last_arm", "BALANCED")
+    state.setdefault("last_preds", {})
+    return state
+
+
+def save_state(state):
+    if DRY_RUN:
+        print("[DRY-RUN] État non sauvegardé.")
+        return
+    state["section_log"] = state["section_log"][-LOG_MAX:]
+    state["decision_log"] = state["decision_log"][-LOG_MAX:]
+    state["edit_log"] = state["edit_log"][-LOG_MAX:]
+    state["bandit_memory"] = state["bandit_memory"][-MEMORY_MAX:]
+    os.makedirs(os.path.dirname(STATE_FILE) or ".", exist_ok=True)
+    tmp = STATE_FILE + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(state, f, indent=2)
+    os.replace(tmp, STATE_FILE)
+
+
+def write_text(path, text):
+    if DRY_RUN:
+        print(f"[DRY-RUN] Non écrit: {path}")
+        return
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    Path(path).write_text(text, encoding="utf-8")
+
+
+# ==========================================
+# 4. APPRENTISSAGE
+# ==========================================
+def agreement(a, b):
+    d = abs(DECISIONS.index(a) - DECISIONS.index(b))
+    return 1.0 if d == 0 else 0.5 if d == 1 else 0.0
+
+
+def weighted_score(sev):
+    return sum(SECTION_W[s] * sev.get(s, 0.0) for s in SECTIONS) / sum(SECTION_W.values())
+
+
+def decide(score, arm):
+    return DECISIONS[sum(score >= c for c in ARMS[arm])]
+
+
+def section_bias(state):
+    """Écart moyen (votre sévérité moins celle de l'agent), rétréci par n/(n+5), borné à +-1."""
+    log = state.get("section_log", [])[-BIAS_WINDOW:]
+    out = {}
+    for s in SECTIONS:
+        d = [e["user"][s] - e["agent"][s] for e in log if s in e["user"] and s in e["agent"]]
+        n = len(d)
+        out[s] = float(np.clip(np.mean(d) * n / (n + BIAS_SHRINK), -1.0, 1.0)) if n else 0.0
+    return out
+
+
+def build_context(words, n_refs, flag_rate, score, study_type):
+    is_trial = 1.0 if re.search(r"random|trial", study_type or "", re.I) else 0.0
+    return [min(words / 10000.0, 3.0), min(n_refs / 60.0, 3.0), float(flag_rate), float(score), is_trial]
+
+
+def choose_arm_from_memory(memory, ctx, prev_arm, rng):
+    """Ridge par posture + bruit proportionnel à l'erreur standard + marge anti-va-et-vient (glouton perturbé,
+    pas un vrai Thompson sampling)."""
+    if len({m["id"] for m in memory}) < BANDIT_MIN_EPISODES:
+        return "BALANCED", {}
+    X_all = np.array([m["context"] for m in memory], dtype=float)
+    mu, sd = X_all.mean(axis=0), X_all.std(axis=0)
+    sd = np.where(sd < 1e-6, 1.0, sd)
+    z_ctx = np.clip((np.array(ctx, dtype=float) - mu) / sd, -3.0, 3.0)
+    preds = {}
+    for arm in ARMS:
+        d = [m for m in memory if m["arm"] == arm]
+        if not d:
+            preds[arm] = 0.0
+            continue
+        y = np.array([m["reward"] for m in d], dtype=float)
+        if len(d) < 4:
+            preds[arm] = float(y.mean())
+            continue
+        X = np.clip((np.array([m["context"] for m in d], dtype=float) - mu) / sd, -3.0, 3.0)
+        model = Ridge(alpha=BANDIT_RIDGE_ALPHA).fit(X, y)
+        se = max(float((y - model.predict(X)).std()), 1e-3) / np.sqrt(len(d))
+        preds[arm] = float(model.predict(z_ctx.reshape(1, -1))[0]) + float(rng.normal(0.0, se))
+    best = max(preds, key=preds.get)
+    if prev_arm in preds and best != prev_arm and preds[best] - preds[prev_arm] < BANDIT_SWITCH_MARGIN:
+        best = prev_arm
+    return best, preds
+
+
+def pick_exemplars(state):
+    out = []
+    for stem in reversed(state.get("learned", [])):
+        f = Path(FINAL_DIR) / f"{stem}.txt"
+        if f.exists():
+            out.append(f.read_text(encoding="utf-8")[:EXEMPLAR_CHARS])
+        if len(out) >= EXEMPLARS_N:
+            break
+    return out
+
+
+def learn(state, today):
+    """Compare chaque relecture finale (final/<nom>.txt) au brouillon de l'agent et met à jour toute la mémoire."""
+    d = Path(FINAL_DIR)
+    if not d.exists():
+        return
+    for f in sorted(d.glob("*.txt")):
+        stem = f.stem
+        if stem in state["learned"]:
+            continue
+        p = state["pending"].get(stem)
+        if not p:
+            print(f"[LEARN] {stem}: aucun brouillon de l'agent correspondant, ignoré.")
+            continue
+        text = f.read_text(encoding="utf-8")
+        try:
+            fa = llm_final(text)
+        except Exception as e:
+            print(f"[LEARN] {stem}: extraction impossible ({e}), reportée.")
+            continue
+        user_sev = {s.section: float(np.clip(s.severity, 0, 3)) for s in fa.sections if s.section in SECTIONS}
+        m = re.search(r"(?im)^\s*decision\s*:\s*(accept|minor|major|reject)\b", text)
+        user_dec = m.group(1).lower() if m else fa.decision.strip().lower()
+        if user_dec not in DECISIONS:
+            print(f"[LEARN] {stem}: décision illisible ({fa.decision}), reportée. Ajoutez une ligne 'DECISION: major'.")
+            continue
+
+        state["section_log"].append({"id": stem, "agent": p["agent_raw"], "user": user_sev})
+        state["decision_log"].append({"id": stem, "date": today, "agent": p["decision"], "user": user_dec,
+                                      "arm": p["arm"], "score": p["score"]})
+        for arm in ARMS:   # contrefactuel exact: chaque posture aurait donné une décision à partir du même score
+            state["bandit_memory"].append({"id": stem, "date": today, "context": p["context"], "arm": arm,
+                                           "reward": agreement(decide(p["score"], arm), user_dec)})
+        draft = Path(REPORT_DIR) / f"{stem}_review.txt"
+        if draft.exists():
+            a, b = draft.read_text(encoding="utf-8").split(), text.split()
+            sim = difflib.SequenceMatcher(None, a, b, autojunk=False).ratio()
+            state["edit_log"].append({"id": stem, "sim": round(sim, 3), "len_ratio": round(len(a) / max(len(b), 1), 2)})
+        state["learned"].append(stem)
+        del state["pending"][stem]
+        print(f"[LEARN] {stem}: agent {p['decision']} ({p['arm']}), vous {user_dec}, accord {agreement(p['decision'], user_dec):.1f}")
+
+
+# ==========================================
+# 5. RELECTURE
+# ==========================================
+def build_prompt(marked, exemplars):
+    ex = ""
+    if exemplars:
+        ex = ("\nEXAMPLES of this reviewer's own final reviews of other articles. Match their voice, structure, "
+              "length, directness and level of detail. Never copy their sentences or reuse their specifics.\n"
+              + "\n---\n".join(exemplars) + "\n---\n")
+    return REVIEW_PROMPT.format(examples=ex, text=marked)
+
+
+def review_article(state, marked, plain, stem, today):
+    n_refs, flags = reference_check(plain)
+    rv = llm_review(build_prompt(marked, pick_exemplars(state)))
+    sev_raw, texts = {}, {}
+    for s in rv.sections:
+        if s.section in SECTIONS and s.section not in texts:
+            sev_raw[s.section] = float(np.clip(s.severity, 0, 3))
+            texts[s.section] = s.text
+    bias = section_bias(state)
+    adj = {s: float(np.clip(sev_raw.get(s, 0.0) + bias[s], 0.0, 3.0)) for s in SECTIONS}
+    score = weighted_score(adj)
+    words = len(plain.split())
+    flag_rate = len(flags) / n_refs if n_refs else 0.0
+    ctx = build_context(words, n_refs, flag_rate, score, rv.study_type)
+    arm, preds = choose_arm_from_memory(state["bandit_memory"], ctx, state.get("last_arm", "BALANCED"),
+                                        np.random.default_rng())
+    decision = decide(score, arm)
+
+    body = "\n\n".join(f"{DISPLAY[s]}: {clean(texts[s])}" for s in SECTIONS if texts.get(s))
+    if n_refs:
+        refs = f"Reference check: {n_refs} references parsed, {len(flags)} flagged."
+        refs += ("\n" + "\n".join(flags)) if flags else " No problem detected."
+    else:
+        refs = "Reference check: the reference list could not be parsed automatically."
+    report = f"{body}\n\n{refs}\n\nSuggested recommendation: {DECISION_LABEL[decision]}.\n"
+
+    state["pending"][stem] = {"date": today, "study_type": rv.study_type, "agent_raw": sev_raw, "score": round(score, 3),
+                              "arm": arm, "decision": decision, "context": ctx, "refs": n_refs, "flagged": len(flags)}
+    state["last_arm"], state["last_preds"] = arm, preds
+    print(f"[REVIEW] {stem}: score {score:.2f}, posture {arm}, recommandation {decision}")
+    return report
+
+
+def review_inbox(state, today):
+    done = []
+    inbox = Path(INBOX_DIR)
+    if not inbox.exists():
+        return done
+    for pdf in sorted(inbox.glob("*.pdf")):
+        stem = pdf.stem
+        if stem in state["learned"]:
+            print(f"[REVIEW] {stem}: déjà appris, ignoré (renommez le PDF pour relire à nouveau).")
+            continue
+        try:
+            marked, plain = read_pdf(str(pdf))
+            if len(plain.strip()) < 2000:
+                print(f"[REVIEW] {stem}: peu de texte extrait (PDF scanné?), ignoré.")
+                continue
+            report = review_article(state, marked, plain, stem, today)
+        except Exception as e:
+            print(f"[REVIEW] {stem}: échec ({e}), le PDF est conservé.")
+            continue
+        write_text(os.path.join(REPORT_DIR, f"{stem}_review.txt"), report)
+        done.append(pdf)
+        time.sleep(2)
+    return done
+
+
+# ==========================================
+# 6. STATS
+# ==========================================
+def compute_stats(state):
+    L = []
+    dl, sl, el = state["decision_log"], state["section_log"], state["edit_log"]
+    n = len(dl)
+    L.append(f"Reviews learned: {n}. Drafts waiting for your final version: {len(state['pending'])}.")
+    if n:
+        ag = [agreement(e["agent"], e["user"]) for e in dl]
+        exact = sum(a == 1.0 for a in ag)
+        L.append(f"Decision agreement, all: exact {exact}/{n} ({exact / n:.0%}), mean score {np.mean(ag):.2f} "
+                 f"(1 exact, 0.5 one level apart, 0 otherwise).")
+        if n >= 6:
+            L.append(f"Last 5: mean score {np.mean(ag[-5:]):.2f}, before that {np.mean(ag[:-5]):.2f}.")
+        m = np.zeros((4, 4), int)
+        for e in dl:
+            m[DECISIONS.index(e["agent"]), DECISIONS.index(e["user"])] += 1
+        L.append("")
+        L.append("Agent (rows) vs your decision (columns):")
+        L.append(f"{'':<8}" + "".join(f"{d:>8}" for d in DECISIONS))
+        for i, d in enumerate(DECISIONS):
+            L.append(f"{d:<8}" + "".join(f"{v:>8}" for v in m[i]))
+        L.append("")
+        L.append("Per section, your severity minus agent severity (positive: you are stricter), n, correlation:")
+        bias = section_bias(state)
+        for s in SECTIONS:
+            pairs = [(e["agent"][s], e["user"][s]) for e in sl if s in e["agent"] and s in e["user"]]
+            raw = np.mean([u - a for a, u in pairs]) if pairs else float("nan")
+            corr = "n/a"
+            if len(pairs) >= 5:
+                x, y = np.array(pairs).T
+                if x.std() > 0 and y.std() > 0:
+                    corr = f"{np.corrcoef(x, y)[0, 1]:+.2f}"
+            L.append(f"{DISPLAY[s]:<24} raw {raw:+.2f}  applied {bias[s]:+.2f}  n {len(pairs):<3} corr {corr}")
+    if el:
+        sims = [e["sim"] for e in el]
+        L.append("")
+        L.append(f"Draft to final similarity (1 means you changed nothing): mean {np.mean(sims):.2f}"
+                 + (f", last 5 {np.mean(sims[-5:]):.2f}, before that {np.mean(sims[:-5]):.2f}" if len(sims) >= 6 else "")
+                 + f". Draft length over final length: {np.mean([e['len_ratio'] for e in el]):.2f}.")
+    mem = state["bandit_memory"]
+    if mem:
+        L.append("")
+        L.append("Counterfactual agreement per posture, all reviews: "
+                 + ", ".join(f"{a} {np.mean([m['reward'] for m in mem if m['arm'] == a]):.2f}" for a in ARMS) + ".")
+    eps = len({m["id"] for m in mem})
+    if eps < BANDIT_MIN_EPISODES:
+        L.append(f"Learning status: {eps}/{BANDIT_MIN_EPISODES} final reviews needed before the posture can move off BALANCED.")
+    else:
+        L.append(f"Learning status: posture {state.get('last_arm')}, predicted agreement "
+                 + ", ".join(f"{k} {v:.2f}" for k, v in state.get("last_preds", {}).items()) + ".")
+    return L
+
+
+def write_stats(state):
+    text = "\n".join(compute_stats(state)) + "\n"
+    print("\n" + text)
+    write_text(STATS_FILE, text)
+
+
+# ==========================================
+# 7. CYCLE
+# ==========================================
+def run_cycle():
+    state = load_state()
+    today = datetime.now(ZoneInfo("UTC")).strftime("%Y-%m-%d")
+    learn(state, today)
+    done = review_inbox(state, today)
+    write_stats(state)
+    save_state(state)
+    if not DRY_RUN and not KEEP_PDF:
+        for pdf in done:
+            pdf.unlink()
+            print(f"[CLEAN] {pdf.name} supprimé.")
+
+
+# ==========================================
+# 8. SELFTEST (sans réseau)
+# ==========================================
+def selftest():
+    global STATE_FILE, INBOX_DIR, REPORT_DIR, FINAL_DIR, STATS_FILE, reference_check, llm_review, llm_final
+    assert clean("- point\u2014 deux\n**gras**\n\n\n\nfin") == "point, deux\ngras\n\nfin"
+    refs = split_references("Text\nReferences\n1. Smith A. Title one. 2019.\n2. Doe B. Title two. 2020\n12. suite\n3. X. Y.")
+    assert [r[0] for r in refs] == [1, 2, 3] and "suite" in refs[1][1]
+    assert decide(0.1, "BALANCED") == "accept" and decide(3.0, "BALANCED") == "reject"
+    assert DECISIONS.index(decide(1.0, "STRICT")) >= DECISIONS.index(decide(1.0, "LENIENT"))
+    assert agreement("major", "major") == 1.0 and agreement("minor", "major") == 0.5 and agreement("accept", "reject") == 0.0
+    sb = {"section_log": [{"agent": {"methods": 1.0}, "user": {"methods": 2.0}} for _ in range(10)]}
+    assert abs(section_bias(sb)["methods"] - 10 / 15) < 1e-9 and section_bias(sb)["results"] == 0.0
+    rng = np.random.default_rng(0)
+    mem = [{"id": f"a{i}", "date": "2026-01-01", "context": [0.1 * i, 0.5, 0.0, 1.0, 0.0], "arm": a,
+            "reward": 1.0 if a == "STRICT" else 0.0} for i in range(12) for a in ARMS]
+    assert choose_arm_from_memory(mem[:9], [0.5, 0.5, 0.0, 1.0, 0.0], "BALANCED", rng)[0] == "BALANCED"
+    assert choose_arm_from_memory(mem, [0.5, 0.5, 0.0, 1.0, 0.0], "BALANCED", rng)[0] == "STRICT"
+
+    # cycle complet avec un faux Gemini
+    old = (STATE_FILE, INBOX_DIR, REPORT_DIR, FINAL_DIR, STATS_FILE, reference_check, llm_review, llm_final, os.getcwd())
+    with tempfile.TemporaryDirectory() as tmp:
+        os.chdir(tmp)
+        STATE_FILE, INBOX_DIR, REPORT_DIR, FINAL_DIR, STATS_FILE = "state/s.json", "inbox", "reports", "final", "stats.md"
+        reference_check = lambda plain: (3, ["Reference 2: no matching record found, verify manually."])
+        llm_review = lambda prompt: ArticleReview(study_type="retrospective cohort", sections=[
+            SectionReview(section=s, severity=2, text="Issue (p. 3) - fix.") for s in SECTIONS])
+        llm_final = lambda text: FinalAssessment(decision="minor", sections=[
+            FinalSection(section=s, severity=1) for s in SECTIONS])
+        st = load_state()
+        rep = review_article(st, "[Page 1]\nx", "x " * 3000, "paperA", "2026-11-29")
+        assert "Suggested recommendation:" in rep and "1 flagged" in rep and "paperA" in st["pending"]
+        assert st["pending"]["paperA"]["decision"] == "major"      # sévérité 2 partout, posture BALANCED
+        write_text("reports/paperA_review.txt", rep)
+        write_text("final/paperA.txt", "DECISION: minor\n" + rep.replace("Issue", "Problem"))
+        learn(st, "2026-11-30")
+        assert st["learned"] == ["paperA"] and not st["pending"]
+        assert len(st["bandit_memory"]) == len(ARMS) and st["decision_log"][0]["user"] == "minor"
+        assert st["edit_log"][0]["sim"] > 0.5
+        assert abs(section_bias(st)["methods"] - (-1.0) * 1 / 6) < 1e-9
+        save_state(st)
+        assert len(load_state()["decision_log"]) == 1
+        assert any("agreement" in x for x in compute_stats(st))
+        os.chdir(old[8])
+    STATE_FILE, INBOX_DIR, REPORT_DIR, FINAL_DIR, STATS_FILE, reference_check, llm_review, llm_final = old[:8]
+    print("selftest OK")
+
+
+if __name__ == "__main__":
+    try:
+        if "--selftest" in sys.argv:
+            selftest()
+        elif "--stats" in sys.argv:
+            write_stats(load_state())
+        else:
+            run_cycle()
+    except Exception:
+        print("\n" + "=" * 50)
+        print("ERREUR CRITIQUE DANS LE CYCLE:")
+        traceback.print_exc()
+        print("=" * 50 + "\n")
+        sys.exit(1)
