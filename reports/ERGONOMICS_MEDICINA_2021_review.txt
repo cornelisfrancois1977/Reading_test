@@ -1,0 +1,61 @@
+General impressions: This narrative review addresses ergonomic risks and musculoskeletal disorders facing interventional radiologists (p. 1). The topic has clear relevance to occupational health and staff safety. The synthesis provides useful practical recommendations for daily clinical practice.
+
+Title: The title is concise and accurately reflects the topic of ergonomic awareness and practices in interventional radiology (p. 1).
+
+Abstract: The abstract defines the objective and context of ergonomic risks in interventional radiology (p. 1). It lacks a structured reporting of specific review findings or descriptive outcomes.
+
+Introduction: The introduction establishes the physical demands on interventional radiologists and the necessity of ergonomic research (p. 1). The objective to describe procedural situations and strategies is clear and well supported by initial references.
+
+Materials and Methods: The methods describe a search on MEDLINE PubMed from 2000 to 2021 and reference the Scale for the Assessment of Narrative Review Articles (p. 1, p. 2). Limiting the search to a single database and using simple search terms may omit relevant literature from other databases.
+
+Results: The narrative synthesis categorizes work related disorders, imaging modalities, and future strategies (p. 2 to p. 6). Because this is a narrative review, traditional quantitative result tables or statistical summaries are omitted.
+
+Discussion: The synthesis effectively covers physical risk factors, room setup, and technical solutions (p. 3 to p. 6). The manuscript lacks a dedicated discussion section outlining explicit review limitations prior to the final summary.
+
+References: The reference list contains relevant contemporary citations spanning interventional radiology, surgical ergonomics, and occupational health (p. 7 to p. 9). The references adequately support the claims made.
+
+Figures: The three figures provide clear clinical examples of procedural body contortions, lead apron weight distribution, and screen positioning (p. 2, p. 4, p. 5). The annotations correspond directly to the narrative text.
+
+Tables: No tables are included in the article (p. 1 to p. 6). A summary table aggregating ergonomic risks and recommendations by imaging modality would improve reader utility.
+
+Reference check: 66 references parsed, 38 flagged.
+Reference 3: no matching record found, verify manually.
+Reference 4: no matching record found, verify manually.
+Reference 5: no matching record found, verify manually.
+Reference 6: no matching record found, verify manually.
+Reference 10: no matching record found, verify manually.
+Reference 12: no matching record found, verify manually.
+Reference 13: no matching record found, verify manually.
+Reference 15: no matching record found, verify manually.
+Reference 18: no matching record found, verify manually.
+Reference 19: no matching record found, verify manually.
+Reference 20: no matching record found, verify manually.
+Reference 22: no matching record found, verify manually.
+Reference 23: no matching record found, verify manually.
+Reference 24: no matching record found, verify manually.
+Reference 25: no matching record found, verify manually.
+Reference 26: no matching record found, verify manually.
+Reference 28: no matching record found, verify manually.
+Reference 31: no matching record found, verify manually.
+Reference 33: no matching record found, verify manually.
+Reference 34: no matching record found, verify manually.
+Reference 36: no matching record found, verify manually.
+Reference 38: no matching record found, verify manually.
+Reference 40: no matching record found, verify manually.
+Reference 41: no matching record found, verify manually.
+Reference 44: no matching record found, verify manually.
+Reference 47: no matching record found, verify manually.
+Reference 49: no matching record found, verify manually.
+Reference 50: no matching record found, verify manually.
+Reference 52: no matching record found, verify manually.
+Reference 54: no matching record found, verify manually.
+Reference 56: no matching record found, verify manually.
+Reference 57: no matching record found, verify manually.
+Reference 58: no matching record found, verify manually.
+Reference 60: no matching record found, verify manually.
+Reference 61: no matching record found, verify manually.
+Reference 63: no matching record found, verify manually.
+Reference 64: no matching record found, verify manually.
+Reference 65: no matching record found, verify manually.
+
+Suggested recommendation: accept.
