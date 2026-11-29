@@ -24,7 +24,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - run: pip install numpy scikit-learn pydantic pypdf requests google-genai
+      - run: pip install numpy scikit-learn pydantic pypdf python-docx requests google-genai
 
       - name: Selftest
         run: python review_agent.py --selftest
