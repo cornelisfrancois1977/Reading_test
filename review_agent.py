@@ -20,6 +20,7 @@ Variables d'environnement:
                                     auto-détection du dernier Flash comme dans le bot)
     GEMINI_FALLBACK_MODEL
     CROSSREF_MAILTO                (optionnel, accès Crossref plus rapide)
+    EMAIL_SENDER, EMAIL_PASSWORD, EMAIL_RECIPIENT   (optionnels, comme le bot: envoie chaque brouillon par Gmail)
     DRY_RUN=1                      (calcule et affiche, n'écrit rien, ne supprime rien)
     KEEP_PDF=1                     (ne supprime pas le PDF après le rapport)
 
@@ -38,10 +39,14 @@ import re
 import json
 import time
 import difflib
+import smtplib
 import tempfile
 import traceback
 from datetime import datetime
 from pathlib import Path
+from email.mime.application import MIMEApplication
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
 from zoneinfo import ZoneInfo
 
 import numpy as np
@@ -65,7 +70,7 @@ STATS_FILE = "stats.md"
 DRY_RUN = os.environ.get("DRY_RUN", "0") == "1"
 KEEP_PDF = os.environ.get("KEEP_PDF", "0") == "1"
 GEMINI_ENABLED = os.environ.get("GEMINI_ENABLED", "1") != "0"
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL") or "gemini-3.5-flash"
 MAILTO = os.environ.get("CROSSREF_MAILTO", "")
 DOI_RE = re.compile(r"10\.\d{4,9}/[^\s\"<>]+", re.I)
 
@@ -145,7 +150,7 @@ def get_gemini_model(client):
     except Exception as e:
         print(f"[GEMINI] Auto-détection modèle échouée ({e}), repli par défaut.")
     if not _resolved_gemini_model:
-        _resolved_gemini_model = os.environ.get("GEMINI_FALLBACK_MODEL", "gemini-3.8-flash")
+        _resolved_gemini_model = os.environ.get("GEMINI_FALLBACK_MODEL") or "gemini-3.8-flash"
     print(f"[GEMINI] Modèle retenu : {_resolved_gemini_model}")
     return _resolved_gemini_model
 
@@ -456,8 +461,9 @@ def pick_exemplars(state):
 def learn(state, today):
     """Compare chaque relecture finale (final/<nom>.txt) au brouillon de l'agent et met à jour toute la mémoire."""
     d = Path(FINAL_DIR)
+    learned_now = []
     if not d.exists():
-        return
+        return learned_now
     for f in sorted(d.glob("*.txt")):
         stem = f.stem
         if stem in state["learned"]:
@@ -491,8 +497,10 @@ def learn(state, today):
             sim = difflib.SequenceMatcher(None, a, b, autojunk=False).ratio()
             state["edit_log"].append({"id": stem, "sim": round(sim, 3), "len_ratio": round(len(a) / max(len(b), 1), 2)})
         state["learned"].append(stem)
+        learned_now.append(stem)
         del state["pending"][stem]
         print(f"[LEARN] {stem}: agent {p['decision']} ({p['arm']}), vous {user_dec}, accord {agreement(p['decision'], user_dec):.1f}")
+    return learned_now
 
 
 # ==========================================
@@ -560,7 +568,7 @@ def review_inbox(state, today):
             print(f"[REVIEW] {stem}: échec ({e}), le PDF est conservé.")
             continue
         write_text(os.path.join(REPORT_DIR, f"{stem}_review.txt"), report)
-        done.append(pdf)
+        done.append((pdf, report))
         time.sleep(2)
     return done
 
@@ -627,17 +635,44 @@ def write_stats(state):
 
 
 # ==========================================
-# 7. CYCLE
+# 7. EMAIL ET CYCLE
 # ==========================================
+def send_email(subject, body, attachments=()):
+    """Même mécanique que le bot: SMTP Gmail avec mot de passe d'application. Sans variables, ne fait rien."""
+    if DRY_RUN:
+        return
+    sender, password, recipient = (os.environ.get(k) for k in ("EMAIL_SENDER", "EMAIL_PASSWORD", "EMAIL_RECIPIENT"))
+    if not (sender and password and recipient):
+        return
+    try:
+        msg = MIMEMultipart()
+        msg["From"], msg["To"], msg["Subject"] = sender, recipient, subject
+        msg.attach(MIMEText(body, "plain", "utf-8"))
+        for name, text in attachments:
+            part = MIMEApplication(text.encode("utf-8"), Name=name)
+            part["Content-Disposition"] = f'attachment; filename="{name}"'
+            msg.attach(part)
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+            server.login(sender, password)
+            server.sendmail(sender, [r.strip() for r in recipient.split(",")], msg.as_string())
+        print(f"[EMAIL] Envoyé: {subject}")
+    except Exception as e:
+        print(f"[EMAIL] Échec d'envoi ({e}), le rapport reste dans reports/.")
+
+
 def run_cycle():
     state = load_state()
     today = datetime.now(ZoneInfo("UTC")).strftime("%Y-%m-%d")
-    learn(state, today)
+    learned = learn(state, today)
     done = review_inbox(state, today)
     write_stats(state)
     save_state(state)
+    for pdf, report in done:
+        send_email(f"Review draft: {pdf.stem}", report, [(f"{pdf.stem}_review.txt", report)])
+    if learned:
+        send_email("Review agent: learning update", "\n".join(compute_stats(state)))
     if not DRY_RUN and not KEEP_PDF:
-        for pdf in done:
+        for pdf, _ in done:
             pdf.unlink()
             print(f"[CLEAN] {pdf.name} supprimé.")
 
@@ -677,7 +712,8 @@ def selftest():
         assert st["pending"]["paperA"]["decision"] == "major"      # sévérité 2 partout, posture BALANCED
         write_text("reports/paperA_review.txt", rep)
         write_text("final/paperA.txt", "DECISION: minor\n" + rep.replace("Issue", "Problem"))
-        learn(st, "2026-11-30")
+        assert learn(st, "2026-11-30") == ["paperA"]
+        send_email("x", "y")   # sans variables: aucun effet
         assert st["learned"] == ["paperA"] and not st["pending"]
         assert len(st["bandit_memory"]) == len(ARMS) and st["decision_log"][0]["user"] == "minor"
         assert st["edit_log"][0]["sim"] > 0.5
