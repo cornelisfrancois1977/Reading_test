@@ -1,0 +1,27 @@
+General impressions: The study addresses a clinically relevant question regarding cryoablation for umbilical endometriosis. The investigation offers original data as the first cohort restricted to this anatomical site. The small sample size of 17 patients, single center design, and retrospective nature limit the strength of the evidence (p. 3, 11). The findings will interest interventional radiologists managing extrapelvic endometriosis.
+
+Title: The title is concise, clear, and accurately reflects the scope, design, and clinical focus of the study (p. 1).
+
+Abstract: The abstract summarizes the study well but lacks a formal hypothesis in the objectives (p. 1). In addition, the reported median age interquartile range of 32 to 38 years in the abstract differs slightly from the 95 percent confidence interval of 33 to 41 years in Table 1 (p. 1, 6). The conclusion remains aligned with the presented data.
+
+Introduction: The introduction provides adequate biological and clinical background on umbilical endometriosis and explains the rationale for percutaneous cryoablation over surgical excision (p. 2, 3). The objectives are clearly defined. No inappropriate discussion elements or basic tutorial material are included.
+
+Materials and Methods: The methods clearly detail procedural technique and patient selection. However, the authors do not state adherence to a reporting guideline such as STROBE. The inclusion criterion requiring a Visual Analog Scale score greater than 3 is ambiguous (p. 3). It does not clarify whether this threshold applies to baseline or catamenial pain, creating confusion when baseline pain is subsequently reported with a median score of 1.0 (p. 5, 6).
+
+Results: Multiple internal discrepancies require correction. The text reports nine of 17 patients received hydrodissection combined with gas dissection as 59 percent, but Table 3 correctly lists 53 percent (p. 5, 8). The text states 16 patients underwent two freezing cycles, whereas Table 3 lists 15 patients (p. 5, 8). Additionally, the dose length product interquartile range in the text of 49 to 2618 conflicts with Table 3, which lists 0.0 to 1586.0 (p. 5, 8).
+
+Discussion: The discussion places findings into context with existing surgical and interventional literature. Limitations are presented in the penultimate paragraph, explicitly acknowledging the single center design, lack of control arm, and small cohort size (p. 11). The conclusions do not overreach the data.
+
+References: The references are relevant, recent, and appropriately support the clinical and procedural statements. Citations properly reflect recent literature on extrapelvic endometriosis and cryoablation (p. 12 to 14).
+
+Figures: The figures are high in quality and properly annotated with arrows and legends (p. 3, 6, 7, 8, 9). Figure 1 clearly details patient attrition. Figure 5 reports the volume reduction p value as p = 0.0001, whereas the text cites p < 0.001, which is a minor formatting inconsistency (p. 6, 9).
+
+Tables: Several numerical inconsistencies between tables and text weaken reliability. Table 1 includes one patient with a peak pain score of 0 to 2, directly contradicting inclusion criterion 3 (p. 3, 6). Table 3 conflicts with the text regarding the number of patients receiving two freeze cycles and the radiation dose ranges (p. 5, 8). The authors should verify all source data and recalculate percentages and ranges across Table 3.
+
+Reference check: 39 references parsed, 4 flagged.
+Reference 17: DOI 10.1016/j.diii was not found in Crossref.
+Reference 19: no matching record found, verify manually.
+Reference 22: DOI 10.1016/j.jmig was not found in Crossref.
+Reference 36: no matching record found, verify manually.
+
+Suggested recommendation: minor revision.
