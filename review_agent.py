@@ -42,6 +42,7 @@ import difflib
 import smtplib
 import tempfile
 import traceback
+import hashlib
 from datetime import datetime
 from pathlib import Path
 from email.mime.application import MIMEApplication
@@ -623,15 +624,16 @@ def review_inbox(state, today):
         return done
     for old in sorted(inbox.glob("*.doc")):
         print(f"[REVIEW] {old.name}: format .doc non pris en charge, enregistrez en .docx ou PDF.", flush=True)
-    seen = set()
+    seen_stems = set()
+    seen_hashes = {v.get("hash") for v in state.get("pending", {}).values() if v.get("hash")}
     force_retry = os.environ.get("FORCE_RETRY", "0") == "1"
     for pdf in sorted(list(inbox.glob("*.pdf")) + list(inbox.glob("*.docx"))):
         stem = pdf.stem
-        if pdf.name.startswith("~$") or stem in seen:
+        if pdf.name.startswith("~$") or stem in seen_stems:
             continue
-        seen.add(stem)
+        seen_stems.add(stem)
         if stem in state["learned"] and not force_retry:
-            print(f"[REVIEW] {stem}: déjà appris, ignoré (utilisez FORCE_RETRY=1 ou renommez le fichier).", flush=True)
+            print(f"[REVIEW] {stem}: déjà appris, ignoré.", flush=True)
             continue
         draft_path = Path(REPORT_DIR) / f"{stem}_review.txt"
         if stem in state["pending"] and draft_path.exists() and not force_retry:
@@ -644,12 +646,20 @@ def review_inbox(state, today):
             if len(plain.strip()) < 2000:
                 print(f"[REVIEW] {stem}: peu de texte extrait (PDF scanné?), ignoré.", flush=True)
                 continue
+            text_hash = hashlib.sha256(plain.strip().encode("utf-8")).hexdigest()[:16]
+            if text_hash in seen_hashes and not force_retry:
+                print(f"[REVIEW] {pdf.name}: contenu identique à un article déjà traité (doublon), ignoré.", flush=True)
+                done.append((pdf, None))
+                continue
             print(f"[INBOX] Lecture de {pdf.name} ({len(plain)} caractères)...", flush=True)
             report = review_article(state, marked, plain, stem, today, is_docx)
+            state["pending"][stem]["hash"] = text_hash
+            seen_hashes.add(text_hash)
         except Exception as e:
             print(f"[REVIEW] {stem}: échec ({e}), le fichier est conservé pour relance.", flush=True)
             continue
         write_text(os.path.join(REPORT_DIR, f"{stem}_review.txt"), report)
+        save_state(state)
         done.append((pdf, report))
         time.sleep(2)
     return done
@@ -751,15 +761,15 @@ def run_cycle():
     write_stats(state)
     save_state(state)
     for pdf, report in done:
-        send_email(f"Review draft: {pdf.stem}", report, [(f"{pdf.stem}_review.txt", report)])
+        if report:
+            send_email(f"Review draft: {pdf.stem}", report, [(f"{pdf.stem}_review.txt", report)])
     if learned:
         send_email("Review agent: learning update", "\n".join(compute_stats(state)))
     if not DRY_RUN and not KEEP_PDF:
         for pdf, _ in done:
             pdf.unlink()
             print(f"[CLEAN] {pdf.name} supprimé.")
-
-
+    
 # ==========================================
 # 8. SELFTEST (sans réseau)
 # ==========================================
