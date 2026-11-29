@@ -48,6 +48,7 @@ from email.mime.application import MIMEApplication
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from zoneinfo import ZoneInfo
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import requests
@@ -359,19 +360,15 @@ def overlap(title, ref):
     words = [w for w in re.findall(r"[a-z0-9]+", title.lower()) if len(w) > 3]
     return sum(w in ref.lower() for w in words) / len(words) if words else 0.0
 
-
-def crossref(url, params=None):
-    params = dict(params or {})
-    if MAILTO:
-        params["mailto"] = MAILTO
-    try:
-        r = requests.get(url, params=params, timeout=30)
-        if r.status_code == 200:
-            return r.json().get("message")
-    except requests.RequestException:
-        pass
-    return None
-
+def reference_check(plain, by_paragraph=False):
+    refs = split_references(plain, by_paragraph)
+    flags = []
+    for n, ref in refs:
+        msg = check_reference(n, ref)
+        if msg:
+            flags.append(msg)
+        time.sleep(0.2)
+    return len(refs), flags
 
 def check_reference(n, ref):
     m = DOI_RE.search(ref)
