@@ -9,7 +9,7 @@ Usage:
     python review_agent.py --selftest   # tests internes (sans réseau)
 
 Dossiers (le nom de fichier sans extension relie les trois):
-    articles/inbox/<nom>.pdf       PDF à relire (supprimé après le rapport, sauf KEEP_PDF=1)
+    articles/inbox/<nom>.pdf|.docx PDF ou Word (.docx) à relire (supprimé après le rapport, sauf KEEP_PDF=1)
     reports/<nom>_review.txt       brouillon écrit par l'agent
     final/<nom>.txt                VOTRE relecture finale; première ligne optionnelle "DECISION: major"
     state/agent_state.json         mémoire de l'agent
@@ -52,6 +52,12 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import requests
 from pypdf import PdfReader
+try:
+    from docx import Document
+    from docx.table import Table
+    from docx.text.paragraph import Paragraph
+except ImportError:
+    Document = None
 from sklearn.linear_model import Ridge
 from pydantic import BaseModel, Field
 try:
@@ -206,7 +212,7 @@ class FinalAssessment(BaseModel):
     sections: list[FinalSection]
 
 
-REVIEW_PROMPT = """You are an experienced interventional radiology researcher writing a critical post-publication review of a PUBLISHED article, following the JVIR reviewer template. The article text is below with page markers like [Page 3].
+REVIEW_PROMPT = """You are an experienced interventional radiology researcher writing a critical post-publication review of a PUBLISHED article, following the JVIR reviewer template. The article text is below with markers like [Page 3] (or [Section 3] when the file carries no page information).
 
 Return, for each of these sections, a severity and a short paragraph: general, title, abstract, introduction, methods, results, discussion, references, figures, tables.
 
@@ -227,7 +233,7 @@ Style rules for every paragraph, strictly enforced:
 Concise, maximum 80 words per paragraph.
 No bullet points, no numbered lists, no dashes of any kind (no em dash, no en dash, no hyphen used as punctuation), no markdown, no bold.
 Refer to "the authors" or "the article", never "you".
-Cite the page number for every specific criticism, for example (p. 4).
+Cite the marker number for every specific criticism, for example (p. 4) for [Page 4] or (section 4) for [Section 4].
 Neutral, direct, collegial tone. State the problem and, when useful, the fix.
 No generic praise, no summary of the article, no hedging.
 Never use these words or phrases: delve, notably, it is worth noting, comprehensive, robust, underscores, highlights the importance, valuable insights, in conclusion, overall, landscape, crucial, pivotal, furthermore, moreover.
@@ -265,6 +271,61 @@ def read_pdf(path):
     return "\n\n".join(marked), "\n".join(plain)
 
 
+def read_docx(path):
+    """Texte d'un .docx (paragraphes et tableaux, dans l'ordre). Les pages viennent des sauts de page que Word
+    enregistre (approximatif); sans eux, le texte est découpé en blocs d'environ 450 mots, marqués [Section n]."""
+    if Document is None:
+        raise RuntimeError("python-docx non installé (pip install python-docx).")
+    doc = Document(path)
+    use_lr = "lastRenderedPageBreak" in doc.element.xml
+
+    def breaks(el):
+        x = el.xml
+        return x.count("lastRenderedPageBreak") if use_lr else x.count('w:type="page"')
+
+    items, page = [], 1
+    for child in doc.element.body.iterchildren():
+        tag = child.tag.rsplit("}", 1)[-1]
+        if tag == "p":
+            text = Paragraph(child, doc).text.strip()
+        elif tag == "tbl":
+            rows = []
+            for row in Table(child, doc).rows:
+                cells = []
+                for c in row.cells:
+                    t = c.text.strip()
+                    if not cells or t != cells[-1]:   # cellules fusionnées: une seule fois
+                        cells.append(t)
+                rows.append(" | ".join(cells))
+            text = "\n".join(rows)
+        else:
+            continue
+        nb = breaks(child)
+        if use_lr:
+            page += nb
+        if text:
+            items.append((page, text))
+        if not use_lr:
+            page += nb
+    plain = "\n".join(t for _, t in items)
+    if page > 1:
+        label, groups = "Page", items
+    else:
+        label, groups, words, sec = "Section", [], 0, 1
+        for _, t in items:
+            groups.append((sec, t))
+            words += len(t.split())
+            if words >= 450:
+                sec, words = sec + 1, 0
+    marked, last = [], None
+    for g, t in groups:
+        if g != last:
+            marked.append(f"[{label} {g}]")
+            last = g
+        marked.append(t)
+    return "\n".join(marked), plain
+
+
 def clean(text):
     text = re.sub(r"\s*[\u2014\u2013]\s*", ", ", text)
     text = re.sub(r"(?m)^\s*[-*\u2022\u00b7]\s+", "", text)
@@ -275,7 +336,7 @@ def clean(text):
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
-def split_references(text):
+def split_references(text, by_paragraph=False):
     heads = list(re.finditer(r"(?im)^\s*(references|reference list|bibliography)\s*$", text))
     if not heads:
         return []
@@ -288,6 +349,9 @@ def split_references(text):
             expected += 1
         elif refs:
             refs[-1][1] += f" {n}. {body}"
+    if by_paragraph and len(refs) < 3:   # Word: numérotation automatique absente du texte, un paragraphe par référence
+        lines = [l.strip() for l in text[heads[-1].end():].split("\n") if len(l.strip()) > 20]
+        refs = [[i + 1, l] for i, l in enumerate(lines)]
     return refs
 
 
@@ -332,8 +396,8 @@ def check_reference(n, ref):
     return f"Reference {n}: " + "; ".join(problems) + "." if problems else None
 
 
-def reference_check(plain):
-    refs = split_references(plain)
+def reference_check(plain, by_paragraph=False):
+    refs = split_references(plain, by_paragraph)
     flags = []
     for n, ref in refs:
         msg = check_reference(n, ref)
@@ -515,8 +579,8 @@ def build_prompt(marked, exemplars):
     return REVIEW_PROMPT.format(examples=ex, text=marked)
 
 
-def review_article(state, marked, plain, stem, today):
-    n_refs, flags = reference_check(plain)
+def review_article(state, marked, plain, stem, today, is_docx=False):
+    n_refs, flags = reference_check(plain, by_paragraph=is_docx)
     rv = llm_review(build_prompt(marked, pick_exemplars(state)))
     sev_raw, texts = {}, {}
     for s in rv.sections:
@@ -553,17 +617,24 @@ def review_inbox(state, today):
     inbox = Path(INBOX_DIR)
     if not inbox.exists():
         return done
-    for pdf in sorted(inbox.glob("*.pdf")):
+    for old in sorted(inbox.glob("*.doc")):
+        print(f"[REVIEW] {old.name}: format .doc non pris en charge, enregistrez en .docx ou PDF.")
+    seen = set()
+    for pdf in sorted(list(inbox.glob("*.pdf")) + list(inbox.glob("*.docx"))):
         stem = pdf.stem
+        if pdf.name.startswith("~$") or stem in seen:
+            continue
+        seen.add(stem)
         if stem in state["learned"]:
             print(f"[REVIEW] {stem}: déjà appris, ignoré (renommez le PDF pour relire à nouveau).")
             continue
         try:
-            marked, plain = read_pdf(str(pdf))
+            is_docx = pdf.suffix.lower() == ".docx"
+            marked, plain = read_docx(str(pdf)) if is_docx else read_pdf(str(pdf))
             if len(plain.strip()) < 2000:
                 print(f"[REVIEW] {stem}: peu de texte extrait (PDF scanné?), ignoré.")
                 continue
-            report = review_article(state, marked, plain, stem, today)
+            report = review_article(state, marked, plain, stem, today, is_docx)
         except Exception as e:
             print(f"[REVIEW] {stem}: échec ({e}), le PDF est conservé.")
             continue
@@ -701,11 +772,26 @@ def selftest():
     with tempfile.TemporaryDirectory() as tmp:
         os.chdir(tmp)
         STATE_FILE, INBOX_DIR, REPORT_DIR, FINAL_DIR, STATS_FILE = "state/s.json", "inbox", "reports", "final", "stats.md"
-        reference_check = lambda plain: (3, ["Reference 2: no matching record found, verify manually."])
+        reference_check = lambda plain, **k: (3, ["Reference 2: no matching record found, verify manually."])
         llm_review = lambda prompt: ArticleReview(study_type="retrospective cohort", sections=[
             SectionReview(section=s, severity=2, text="Issue (p. 3) - fix.") for s in SECTIONS])
         llm_final = lambda text: FinalAssessment(decision="minor", sections=[
             FinalSection(section=s, severity=1) for s in SECTIONS])
+        d = Document()
+        d.add_paragraph("Alpha " * 20)
+        d.add_page_break()
+        d.add_paragraph("Beta " * 20)
+        tb = d.add_table(rows=1, cols=2)
+        tb.rows[0].cells[0].text, tb.rows[0].cells[1].text = "n", "42"
+        d.save("t.docx")
+        mk, pl = read_docx("t.docx")
+        assert "[Page 2]" in mk and "n | 42" in pl and mk.index("Beta") > mk.index("[Page 2]")
+        d2 = Document()
+        for _ in range(6):
+            d2.add_paragraph("word " * 100)
+        d2.save("u.docx")
+        assert "[Section 2]" in read_docx("u.docx")[0]
+        assert [r[0] for r in split_references("References\n" + "Smith A. foo bar baz qux. 2019\n" * 4, True)] == [1, 2, 3, 4]
         st = load_state()
         rep = review_article(st, "[Page 1]\nx", "x " * 3000, "paperA", "2026-11-29")
         assert "Suggested recommendation:" in rep and "1 flagged" in rep and "paperA" in st["pending"]
