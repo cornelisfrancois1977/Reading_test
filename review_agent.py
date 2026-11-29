@@ -623,30 +623,38 @@ def review_inbox(state, today):
     if not inbox.exists():
         return done
     for old in sorted(inbox.glob("*.doc")):
-        print(f"[REVIEW] {old.name}: format .doc non pris en charge, enregistrez en .docx ou PDF.")
+        print(f"[REVIEW] {old.name}: format .doc non pris en charge, enregistrez en .docx ou PDF.", flush=True)
     seen = set()
+    force_retry = os.environ.get("FORCE_RETRY", "0") == "1"
     for pdf in sorted(list(inbox.glob("*.pdf")) + list(inbox.glob("*.docx"))):
         stem = pdf.stem
         if pdf.name.startswith("~$") or stem in seen:
             continue
         seen.add(stem)
-        if stem in state["learned"]:
-            print(f"[REVIEW] {stem}: déjà appris, ignoré (renommez le PDF pour relire à nouveau).")
+        if stem in state["learned"] and not force_retry:
+            print(f"[REVIEW] {stem}: déjà appris, ignoré (utilisez FORCE_RETRY=1 ou renommez le fichier).", flush=True)
+            continue
+        draft_path = Path(REPORT_DIR) / f"{stem}_review.txt"
+        if stem in state["pending"] and draft_path.exists() and not force_retry:
+            print(f"[REVIEW] {stem}: brouillon déjà généré, reprise sans recalcul.", flush=True)
+            done.append((pdf, draft_path.read_text(encoding="utf-8")))
             continue
         try:
             is_docx = pdf.suffix.lower() == ".docx"
             marked, plain = read_docx(str(pdf)) if is_docx else read_pdf(str(pdf))
             if len(plain.strip()) < 2000:
-                print(f"[REVIEW] {stem}: peu de texte extrait (PDF scanné?), ignoré.")
+                print(f"[REVIEW] {stem}: peu de texte extrait (PDF scanné?), ignoré.", flush=True)
                 continue
+            print(f"[INBOX] Lecture de {pdf.name} ({len(plain)} caractères)...", flush=True)
             report = review_article(state, marked, plain, stem, today, is_docx)
         except Exception as e:
-            print(f"[REVIEW] {stem}: échec ({e}), le PDF est conservé.")
+            print(f"[REVIEW] {stem}: échec ({e}), le fichier est conservé pour relance.", flush=True)
             continue
         write_text(os.path.join(REPORT_DIR, f"{stem}_review.txt"), report)
         done.append((pdf, report))
         time.sleep(2)
     return done
+
 
 
 # ==========================================
