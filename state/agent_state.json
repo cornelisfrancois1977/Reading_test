@@ -27,6 +27,34 @@
       ],
       "refs": 0,
       "flagged": 0
+    },
+    "MMAE_JVIR_2026": {
+      "date": "2026-11-29",
+      "study_type": "retrospective cohort",
+      "agent_raw": {
+        "general": 1.0,
+        "title": 0.0,
+        "abstract": 1.0,
+        "introduction": 0.0,
+        "methods": 1.0,
+        "results": 2.0,
+        "discussion": 0.0,
+        "references": 0.0,
+        "figures": 0.0,
+        "tables": 0.0
+      },
+      "score": 0.762,
+      "arm": "BALANCED",
+      "decision": "accept",
+      "context": [
+        0.4073,
+        0.36666666666666664,
+        0.5,
+        0.7619047619047619,
+        0.0
+      ],
+      "refs": 22,
+      "flagged": 11
     }
   },
   "learned": [],

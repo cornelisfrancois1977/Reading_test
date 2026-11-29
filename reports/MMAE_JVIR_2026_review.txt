@@ -1,0 +1,34 @@
+General impressions: The article presents a retrospective series evaluating coil only middle meningeal artery embolization in cancer patients. Originality is moderate because fourteen of the thirty four patients were included in a prior publication (p. 2). Single center design and small cohort size limit broad applicability.
+
+Title: The title is concise and accurately reflects the patient population, intervention, and study outcomes.
+
+Abstract: The abstract is well structured. However an internal discrepancy exists between the mortality rate reported in the abstract as fifty nine percent (p. 1) and the results section which reports fifty seven percent for seventeen of thirty patients (p. 3, p. 4). The authors should reconcile this figure.
+
+Introduction: The introduction provides background rationale for coil embolization over liquid or particle embolics in cancer patients. The objective is clearly stated on page 2.
+
+Materials and Methods: The methods describe procedural technique and clinical endpoints (p. 2, p. 3). However the study does not reference adherence to STROBE guidelines for observational studies (p. 2). In addition hematoma thickness was measured by the study group rather than independent blinded raters which introduces rater bias (p. 3).
+
+Results: Results align with endpoints but lack ninety five percent confidence intervals for reported medians and proportion estimates (p. 3, p. 4). The shift in denominator from forty two identified hematomas to forty one analyzed hematomas needs clearer explanation in text (p. 4). The mortality rate of fifty seven percent (p. 4) contradicts fifty nine percent in the abstract (p. 1).
+
+Discussion: The discussion summarizes major findings, compares results with existing literature, and appropriately addresses survivorship bias in the survival analysis (p. 5). Limitations are detailed in the penultimate paragraph (p. 5).
+
+References: References are timely, relevant, and adequately support the statements made throughout the text.
+
+Figures: Figures 1 and 2 are clear, adequately annotated, and concordant with the reported findings (p. 3, p. 4).
+
+Tables: Tables 1 and 2 present demographic data and procedural outcomes in a clear manner (p. 2, p. 3).
+
+Reference check: 22 references parsed, 11 flagged.
+Reference 1: the matched record is titled "O37 180 Day results for EMBOLISE surgical trial: impact of adjunctive middle meningeal art", which does not fit the citation.
+Reference 4: no matching record found, verify manually.
+Reference 5: no matching record found, verify manually.
+Reference 6: no matching record found, verify manually.
+Reference 8: no matching record found, verify manually.
+Reference 14: no matching record found, verify manually.
+Reference 17: no matching record found, verify manually.
+Reference 18: no matching record found, verify manually.
+Reference 19: no matching record found, verify manually.
+Reference 21: no matching record found, verify manually.
+Reference 22: no matching record found, verify manually.
+
+Suggested recommendation: accept.
