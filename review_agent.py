@@ -166,7 +166,8 @@ def get_gemini_model(client):
 
 def gemini_generate(client, contents, config=None):
     primary = get_gemini_model(client)
-    models_to_try = list(dict.fromkeys([primary] + _gemini_model_candidates))[:3]
+    fallback = os.environ.get("GEMINI_FALLBACK_MODEL") or "gemini-3.5-flash"
+    models_to_try = list(dict.fromkeys([primary, fallback] + _gemini_model_candidates))[:4]
     print(f"[GEMINI] Chaîne de modèles : {models_to_try}", flush=True)
     last_err = None
     for m_name in models_to_try:
@@ -184,6 +185,7 @@ def gemini_generate(client, contents, config=None):
                         continue
                 break
     raise last_err if last_err else RuntimeError("Gemini: aucun modèle essayé.")
+
 
 
 
