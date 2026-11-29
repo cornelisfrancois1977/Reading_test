@@ -167,21 +167,24 @@ def get_gemini_model(client):
 def gemini_generate(client, contents, config=None):
     primary = get_gemini_model(client)
     models_to_try = list(dict.fromkeys([primary] + _gemini_model_candidates))[:3]
+    print(f"[GEMINI] Chaîne de modèles : {models_to_try}", flush=True)
     last_err = None
     for m_name in models_to_try:
-        for attempt in range(3):
+        for attempt in range(2):
             try:
-                print(f"[GEMINI] Appel à {m_name} (tentative {attempt + 1}/3)...", flush=True)
+                print(f"[GEMINI] Appel à {m_name} (tentative {attempt + 1}/2)...", flush=True)
                 return client.models.generate_content(model=m_name, contents=contents, config=config)
             except Exception as e:
                 last_err = e
                 s = str(e)
+                print(f"[GEMINI] Échec sur {m_name} : {s[:160]}", flush=True)
                 if "503" in s or "429" in s or "UNAVAILABLE" in s or "RESOURCE_EXHAUSTED" in s:
-                    print(f"[GEMINI] Quota/Indisponible sur {m_name}, pause 10s...", flush=True)
-                    time.sleep(10)   # quota gratuit: on attend plus longtemps que le bot
-                    continue
+                    if attempt == 0:
+                        time.sleep(5)
+                        continue
                 break
     raise last_err if last_err else RuntimeError("Gemini: aucun modèle essayé.")
+
 
 
 def gemini_structured(prompt, schema, temperature=0.0):
