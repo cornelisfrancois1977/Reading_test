@@ -141,6 +141,35 @@
       "refs": 0,
       "flagged": 0,
       "hash": "a2aa307764b4d40c"
+    },
+    "PIIS1051044323001884": {
+      "date": "2026-11-29",
+      "study_type": "case report",
+      "agent_raw": {
+        "general": 0.0,
+        "title": 0.0,
+        "abstract": 0.0,
+        "introduction": 0.0,
+        "methods": 0.0,
+        "results": 1.0,
+        "discussion": 0.0,
+        "references": 0.0,
+        "figures": 1.0,
+        "tables": 0.0
+      },
+      "score": 0.238,
+      "arm": "BALANCED",
+      "decision": "accept",
+      "context": [
+        0.2378,
+        0.06666666666666667,
+        0.25,
+        0.23809523809523808,
+        0.0
+      ],
+      "refs": 4,
+      "flagged": 1,
+      "hash": "a35a5d360e057786"
     }
   },
   "learned": [],

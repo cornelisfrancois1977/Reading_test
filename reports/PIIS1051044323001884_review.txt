@@ -1,0 +1,24 @@
+General impressions: This case report describes an innovative percutaneous technique for biliary duct internalization after pancreaticoduodenectomy (p. 1). The clinical rationale and technical execution are well presented (p. 1, p. 2, p. 3).
+
+Title: The title clearly and concisely describes the procedure and clinical context of the report (p. 1).
+
+Abstract: This manuscript is formatted as a letter to the editor and does not contain a structured abstract. An abstract cannot be assessed.
+
+Introduction: The introductory paragraph explains the clinical challenge of excluded biliary ducts after Roux en Y surgery and sets a clear rationale for the extra anatomic percutaneous technique (p. 1).
+
+Materials and Methods: The authors state that institutional review board approval was waived (p. 1). Procedural steps, access sizes, equipment selection, and technical maneuvers are clearly detailed (p. 1, p. 2, p. 3).
+
+Results: Clinical outcomes and follow up timelines are reported (p. 3). However, there is a discrepancy between the narrative text describing a conversion three weeks after the procedure and the legend of figure six referencing a two month follow up cholangiogram (p. 3).
+
+Discussion: The discussion contextualizes the technique within existing biliary and interventional methods (p. 3). Alternative devices and their geometric limitations are addressed appropriately (p. 3).
+
+References: The reference list is current and supports the technical background and historical origins of the technique (p. 1, p. 4).
+
+Figures: The figures and schematics clarify the complex spatial relationships of the procedure (p. 2, p. 3). A discrepancy exists between the time frame in the legend of figure six and the main text (p. 3).
+
+Tables: No tables are included in this letter. A tables section cannot be assessed.
+
+Reference check: 4 references parsed, 1 flagged.
+Reference 3: no matching record found, verify manually.
+
+Suggested recommendation: accept.
