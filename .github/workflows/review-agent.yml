@@ -17,6 +17,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -27,10 +28,12 @@ jobs:
       - run: pip install numpy scikit-learn pydantic pypdf python-docx requests google-genai
 
       - name: Selftest
-        run: python review_agent.py --selftest
+        run: python -u review_agent.py --selftest
 
       - name: Cycle (learn from final/, review articles/inbox/, update stats.md)
+        timeout-minutes: 10
         env:
+          PYTHONUNBUFFERED: "1"
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           CROSSREF_MAILTO: ${{ secrets.CROSSREF_MAILTO }}
           EMAIL_SENDER: ${{ secrets.EMAIL_SENDER }}
@@ -39,12 +42,12 @@ jobs:
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           GEMINI_FALLBACK_MODEL: ${{ vars.GEMINI_FALLBACK_MODEL }}
           KEEP_PDF: ${{ vars.KEEP_PDF }}
-        run: python review_agent.py
+        run: python -u review_agent.py
 
       - name: Commit state, reports, stats and removal of processed PDFs
         run: |
           git config user.name "review-agent"
-          git config user.email "review-agent@users.noreply.github.com"
+          git config user.email "review-agent@://github.com"
           git add -A
           git commit -m "Review agent cycle" || echo "Nothing to commit"
           git pull --rebase
