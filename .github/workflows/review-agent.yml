@@ -6,6 +6,11 @@ on:
       - "articles/inbox/**"
       - "final/**"
   workflow_dispatch:
+    inputs:
+      force_retry:
+        description: "Force re-review of duplicates / already processed files"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -31,9 +36,10 @@ jobs:
         run: python -u review_agent.py --selftest
 
       - name: Cycle (learn from final/, review articles/inbox/, update stats.md)
-        run: python -u review_agent.py
+        timeout-minutes: 10
         env:
           PYTHONUNBUFFERED: "1"
+          FORCE_RETRY: ${{ inputs.force_retry && '1' || '0' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           CROSSREF_MAILTO: ${{ secrets.CROSSREF_MAILTO }}
           EMAIL_SENDER: ${{ secrets.EMAIL_SENDER }}
@@ -43,11 +49,11 @@ jobs:
           GEMINI_FALLBACK_MODEL: ${{ vars.GEMINI_FALLBACK_MODEL }}
           KEEP_PDF: ${{ vars.KEEP_PDF }}
         run: python -u review_agent.py
-        
+
       - name: Commit state, reports, stats and removal of processed PDFs
         run: |
           git config user.name "review-agent"
-          git config user.email "review-agent@://github.com"
+          git config user.email "review-agent@users.noreply.github.com"
           git add -A
           git commit -m "Review agent cycle" || echo "Nothing to commit"
           git pull --rebase
