@@ -1,0 +1,25 @@
+General impressions: This retrospective cohort evaluates ultrasound guided microembolization of scalp arteries for disabling migraine. The main flaw is the lack of a sham control group in a disease highly prone to placebo response and natural symptom fluctuation (p. 3). Additionally, repeat procedures performed at variable intervals confound any causal interpretation of treatment benefit (p. 3).
+
+Title: The title is concise and accurately reflects the scope, design, and target population of the study (p. 1).
+
+Abstract: The abstract clearly describes the purpose, design, data dense results, and hypothesis generating nature of the study (p. 1). However, the definition of disabling migraine in the purpose remains somewhat imprecise regarding treatment failure status prior to reading the main text (p. 1).
+
+Introduction: The introduction provides sound rationale, relevant background literature, and an explicit hypothesis regarding neovascularization and perivascular nerve deactivation (p. 22, p. 23, p. 24). It correctly avoids basic concepts or discussion material.
+
+Materials and Methods: The methodology lacks prospective headache diaries, relying instead on retrospective recall questionnaires which introduce measurement bias (p. 5, p. 28). Diagnosis was established by interventional radiologists without neurologist confirmation (p. 6, p. 25). Puncture site selection and retreatment criteria lacked standardized protocols (p. 5, p. 27).
+
+Results: Primary endpoints align with announced goals, and denominators at each follow up interval are provided (p. 82). However, reporting mean values with standard deviations while applying non parametric Wilcoxon tests creates a minor statistical mismatch (p. 16, p. 30). Confidence intervals are omitted for mean differences (p. 82).
+
+Discussion: The discussion opens with key findings and frames the proposed mechanism carefully as a speculative hypothesis (p. 36). Extracranial intracranial anastomotic risks and generalizability limits are appropriately highlighted (p. 37, p. 38). Limitations are listed, though short follow up precludes long term safety evaluation (p. 38, p. 39).
+
+References: The references are timely, current, and adequately support the background concepts, alternative therapies, and methodological choices (p. 78, p. 79, p. 80).
+
+Figures: Figures are clear and well annotated, illustrating the technique and sonographic findings (p. 83, p. 84). Figure 3 includes the hand of the operator during fluoroscopy, which reduces image quality even though retained for procedural demonstration (p. 15, p. 85).
+
+Tables: The tables are clear, well organized, and fully concordant with the main text (p. 81, p. 82).
+
+Reference check: 44 references parsed, 2 flagged.
+Reference 11: DOI 10.1016/S1474- was not found in Crossref.
+Reference 33: DOI 10.1111/j.1526- was not found in Crossref.
+
+Suggested recommendation: minor revision.

@@ -1,0 +1,23 @@
+General impressions: The article presents an innovative technical solution using a jugular to femoral through and through rail to enable mechanical aspiration thrombectomy for complete internal jugular vein occlusion (p. 1). The technique addresses a challenging scenario where conventional retrograde catheterization fails. The manuscript offers practical technical utility for interventional radiologists managing complex central venous thrombosis.
+
+Title: The title on page 1 is concise and accurately reflects the patient population, procedural technique, and clinical presentation. No modifications are needed.
+
+Abstract: This submission is structured as a letter to the editor and does not contain a separate abstract section (p. 1). This format is acceptable for brief technical case reports under journal guidelines.
+
+Introduction: The opening paragraph clearly establishes the clinical challenge of refractory internal jugular vein thrombophlebitis and provides necessary context regarding the patient presentation and rationale for intervention (p. 1). The clinical background is appropriate without excessive detail.
+
+Materials and Methods: Procedural steps and equipment specifications are detailed accurately (p. 3). Institutional review board exemption is stated (p. 3). Adherence to the CARE case report reporting guidelines is not explicitly mentioned by the authors (p. 3).
+
+Results: Procedural metrics including radiation doses, procedural duration, and blood loss are reported (p. 3). Postoperative clinical course and follow up imaging are detailed (p. 3). A typographical error exists on page 4 where reference 3 lists a future publication year of 2026.
+
+Discussion: The discussion contextualizes the technical approach within existing literature on Lemierre syndrome and catheter associated thrombosis (p. 3). The penultimate paragraph describes technical considerations but does not explicitly outline study limitations such as single patient sample size (p. 3).
+
+References: The references are relevant and support the clinical claims (p. 4, p. 5). However, reference 3 contains an incorrect publication year of 2026 (p. 4) which must be corrected.
+
+Figures: Figure 1 panels A through F are well organized, clearly labeled, and directly correspond to procedural steps and outcome descriptions in the text (p. 6, p. 7).
+
+Tables: No tables are included in this manuscript. Assessment of tables is not applicable.
+
+Reference check: the reference list could not be parsed automatically.
+
+Suggested recommendation: accept.
