@@ -1,3 +1,4 @@
+REVIEW = ACCEPT 
 General impressions: This case report describes an innovative percutaneous technique for biliary duct internalization after pancreaticoduodenectomy (p. 1). The clinical rationale and technical execution are well presented (p. 1, p. 2, p. 3).
 
 Title: The title clearly and concisely describes the procedure and clinical context of the report (p. 1).
