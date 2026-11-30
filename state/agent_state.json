@@ -56,34 +56,6 @@
       "refs": 22,
       "flagged": 11
     },
-    "CRYO_UMBILICUS_ER_2026": {
-      "date": "2026-11-29",
-      "study_type": "retrospective case series",
-      "agent_raw": {
-        "general": 1.0,
-        "title": 0.0,
-        "abstract": 1.0,
-        "introduction": 0.0,
-        "methods": 1.0,
-        "results": 2.0,
-        "discussion": 0.0,
-        "references": 0.0,
-        "figures": 0.0,
-        "tables": 2.0
-      },
-      "score": 0.857,
-      "arm": "BALANCED",
-      "decision": "minor",
-      "context": [
-        0.7373,
-        0.65,
-        0.10256410256410256,
-        0.8571428571428571,
-        0.0
-      ],
-      "refs": 39,
-      "flagged": 4
-    },
     "CVIR-1": {
       "date": "2026-11-29",
       "study_type": "retrospective cohort study",
@@ -173,7 +145,8 @@
     }
   },
   "learned": [
-    "ERGONOMICS_MEDICINA_2021"
+    "ERGONOMICS_MEDICINA_2021",
+    "CRYO_UMBILICUS_ER_2026"
   ],
   "section_log": [
     {
@@ -202,6 +175,33 @@
         "figures": 0.0,
         "tables": 1.0
       }
+    },
+    {
+      "id": "CRYO_UMBILICUS_ER_2026",
+      "agent": {
+        "general": 1.0,
+        "title": 0.0,
+        "abstract": 1.0,
+        "introduction": 0.0,
+        "methods": 1.0,
+        "results": 2.0,
+        "discussion": 0.0,
+        "references": 0.0,
+        "figures": 0.0,
+        "tables": 2.0
+      },
+      "user": {
+        "general": 1.0,
+        "title": 0.0,
+        "abstract": 1.0,
+        "introduction": 0.0,
+        "methods": 1.0,
+        "results": 2.0,
+        "discussion": 0.0,
+        "references": 0.0,
+        "figures": 1.0,
+        "tables": 2.0
+      }
     }
   ],
   "decision_log": [
@@ -212,11 +212,24 @@
       "user": "accept",
       "arm": "BALANCED",
       "score": 0.476
+    },
+    {
+      "id": "CRYO_UMBILICUS_ER_2026",
+      "date": "2026-11-30",
+      "agent": "minor",
+      "user": "accept",
+      "arm": "BALANCED",
+      "score": 0.857
     }
   ],
   "edit_log": [
     {
       "id": "ERGONOMICS_MEDICINA_2021",
+      "sim": 1.0,
+      "len_ratio": 1.0
+    },
+    {
+      "id": "CRYO_UMBILICUS_ER_2026",
       "sim": 1.0,
       "len_ratio": 1.0
     }
@@ -260,6 +273,45 @@
       ],
       "arm": "STRICT",
       "reward": 1.0
+    },
+    {
+      "id": "CRYO_UMBILICUS_ER_2026",
+      "date": "2026-11-30",
+      "context": [
+        0.7373,
+        0.65,
+        0.10256410256410256,
+        0.8571428571428571,
+        0.0
+      ],
+      "arm": "LENIENT",
+      "reward": 1.0
+    },
+    {
+      "id": "CRYO_UMBILICUS_ER_2026",
+      "date": "2026-11-30",
+      "context": [
+        0.7373,
+        0.65,
+        0.10256410256410256,
+        0.8571428571428571,
+        0.0
+      ],
+      "arm": "BALANCED",
+      "reward": 0.5
+    },
+    {
+      "id": "CRYO_UMBILICUS_ER_2026",
+      "date": "2026-11-30",
+      "context": [
+        0.7373,
+        0.65,
+        0.10256410256410256,
+        0.8571428571428571,
+        0.0
+      ],
+      "arm": "STRICT",
+      "reward": 0.5
     }
   ],
   "last_arm": "BALANCED",
