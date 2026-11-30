@@ -1,3 +1,4 @@
+REVIEW = ACCEPT 
 General impressions: The study addresses a clinically relevant question regarding cryoablation for umbilical endometriosis. The investigation offers original data as the first cohort restricted to this anatomical site. The small sample size of 17 patients, single center design, and retrospective nature limit the strength of the evidence (p. 3, 11). The findings will interest interventional radiologists managing extrapelvic endometriosis.
 
 Title: The title is concise, clear, and accurately reflects the scope, design, and clinical focus of the study (p. 1).
