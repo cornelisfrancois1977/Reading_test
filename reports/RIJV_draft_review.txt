@@ -1,4 +1,4 @@
-REVIEW: ACCEPT 
+DECISION: ACCEPT 
 General impressions: The article presents an innovative technical solution using a jugular to femoral through and through rail to enable mechanical aspiration thrombectomy for complete internal jugular vein occlusion (p. 1). The technique addresses a challenging scenario where conventional retrograde catheterization fails. The manuscript offers practical technical utility for interventional radiologists managing complex central venous thrombosis.
 
 Title: The title on page 1 is concise and accurately reflects the patient population, procedural technique, and clinical presentation. No modifications are needed.
