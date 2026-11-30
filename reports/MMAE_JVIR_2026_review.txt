@@ -1,3 +1,4 @@
+REVIEW = ACCEPT
 General impressions: The article presents a retrospective series evaluating coil only middle meningeal artery embolization in cancer patients. Originality is moderate because fourteen of the thirty four patients were included in a prior publication (p. 2). Single center design and small cohort size limit broad applicability.
 
 Title: The title is concise and accurately reflects the patient population, intervention, and study outcomes.
