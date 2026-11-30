@@ -1,3 +1,4 @@
+REVIEW = MINOR
 General impressions: This retrospective cohort evaluates ultrasound guided microembolization of scalp arteries for disabling migraine. The main flaw is the lack of a sham control group in a disease highly prone to placebo response and natural symptom fluctuation (p. 3). Additionally, repeat procedures performed at variable intervals confound any causal interpretation of treatment benefit (p. 3).
 
 Title: The title is concise and accurately reflects the scope, design, and target population of the study (p. 1).
