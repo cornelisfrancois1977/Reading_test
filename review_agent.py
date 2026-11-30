@@ -523,6 +523,19 @@ def pick_exemplars(state):
             break
     return out
 
+def promote_decided_reports():
+    """Déplace automatiquement vers final/ tout brouillon de reports/ contenant une ligne DECISION: ..."""
+    rdir = Path(REPORT_DIR)
+    if not rdir.exists():
+        return
+    for f in sorted(rdir.glob("*_review.txt")):
+        text = f.read_text(encoding="utf-8")
+        if re.search(r"(?im)^\s*decision\s*:\s*(accept|minor|major|reject)\b", text):
+            stem = f.name[:-len("_review.txt")]
+            dest = Path(FINAL_DIR) / f"{stem}.txt"
+            if not dest.exists():
+                write_text(str(dest), text)
+                print(f"[PROMOTE] {f.name} -> {dest}", flush=True)
 
 def learn(state, today):
     """Compare chaque relecture finale (final/<nom>.txt) au brouillon de l'agent et met à jour toute la mémoire."""
@@ -755,10 +768,10 @@ def send_email(subject, body, attachments=()):
     except Exception as e:
         print(f"[EMAIL] Échec d'envoi ({e}), le rapport reste dans reports/.")
 
-
 def run_cycle():
     state = load_state()
     today = datetime.now(ZoneInfo("UTC")).strftime("%Y-%m-%d")
+    promote_decided_reports()
     learned = learn(state, today)
     done = review_inbox(state, today)
     write_stats(state)
