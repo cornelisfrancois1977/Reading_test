@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "articles/inbox/**"
+      - "reports/**"
       - "final/**"
   workflow_dispatch:
     inputs:
