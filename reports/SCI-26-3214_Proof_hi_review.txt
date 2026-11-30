@@ -1,4 +1,4 @@
-General impressions: The article addresses an important topic combining interventional robotics and trauma management. The narrative review format outlines the translational gap between elective robotic endovascular interventions and acute trauma care.
+REVIEW = ACCEPT General impressions: The article addresses an important topic combining interventional robotics and trauma management. The narrative review format outlines the translational gap between elective robotic endovascular interventions and acute trauma care.
 
 Title: The title accurately reflects the topic and design of the article (p. 1, 4).
 
