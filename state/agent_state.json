@@ -1,41 +1,13 @@
 {
-  "pending": {
-    "SCI-26-3214_Proof_hi": {
-      "date": "2026-11-29",
-      "study_type": "narrative review",
-      "agent_raw": {
-        "general": 0.0,
-        "title": 0.0,
-        "abstract": 0.0,
-        "introduction": 0.0,
-        "methods": 1.0,
-        "results": 0.0,
-        "discussion": 0.0,
-        "references": 0.0,
-        "figures": 0.0,
-        "tables": 0.0
-      },
-      "score": 0.19,
-      "arm": "BALANCED",
-      "decision": "accept",
-      "context": [
-        0.9116,
-        0.0,
-        0.0,
-        0.19047619047619047,
-        0.0
-      ],
-      "refs": 0,
-      "flagged": 0
-    }
-  },
+  "pending": {},
   "learned": [
     "ERGONOMICS_MEDICINA_2021",
     "CRYO_UMBILICUS_ER_2026",
     "CVIR-1",
     "MMAE_JVIR_2026",
     "PIIS1051044323001884",
-    "RIJV_draft"
+    "RIJV_draft",
+    "SCI-26-3214_Proof_hi"
   ],
   "section_log": [
     {
@@ -199,6 +171,33 @@
         "figures": 0.0,
         "tables": 0.0
       }
+    },
+    {
+      "id": "SCI-26-3214_Proof_hi",
+      "agent": {
+        "general": 0.0,
+        "title": 0.0,
+        "abstract": 0.0,
+        "introduction": 0.0,
+        "methods": 1.0,
+        "results": 0.0,
+        "discussion": 0.0,
+        "references": 0.0,
+        "figures": 0.0,
+        "tables": 0.0
+      },
+      "user": {
+        "general": 0.0,
+        "title": 0.0,
+        "abstract": 0.0,
+        "introduction": 0.0,
+        "methods": 1.0,
+        "results": 0.0,
+        "discussion": 0.0,
+        "references": 0.0,
+        "figures": 0.0,
+        "tables": 0.0
+      }
     }
   ],
   "decision_log": [
@@ -249,6 +248,14 @@
       "user": "accept",
       "arm": "BALANCED",
       "score": 0.571
+    },
+    {
+      "id": "SCI-26-3214_Proof_hi",
+      "date": "2026-11-30",
+      "agent": "accept",
+      "user": "accept",
+      "arm": "BALANCED",
+      "score": 0.19
     }
   ],
   "edit_log": [
@@ -279,6 +286,11 @@
     },
     {
       "id": "RIJV_draft",
+      "sim": 1.0,
+      "len_ratio": 1.0
+    },
+    {
+      "id": "SCI-26-3214_Proof_hi",
       "sim": 1.0,
       "len_ratio": 1.0
     }
@@ -513,6 +525,45 @@
         0.0,
         0.0,
         0.5714285714285714,
+        0.0
+      ],
+      "arm": "STRICT",
+      "reward": 1.0
+    },
+    {
+      "id": "SCI-26-3214_Proof_hi",
+      "date": "2026-11-30",
+      "context": [
+        0.9116,
+        0.0,
+        0.0,
+        0.19047619047619047,
+        0.0
+      ],
+      "arm": "LENIENT",
+      "reward": 1.0
+    },
+    {
+      "id": "SCI-26-3214_Proof_hi",
+      "date": "2026-11-30",
+      "context": [
+        0.9116,
+        0.0,
+        0.0,
+        0.19047619047619047,
+        0.0
+      ],
+      "arm": "BALANCED",
+      "reward": 1.0
+    },
+    {
+      "id": "SCI-26-3214_Proof_hi",
+      "date": "2026-11-30",
+      "context": [
+        0.9116,
+        0.0,
+        0.0,
+        0.19047619047619047,
         0.0
       ],
       "arm": "STRICT",
