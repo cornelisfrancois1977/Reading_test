@@ -565,7 +565,10 @@ def learn(state, today):
         state["learned"].append(stem)
         learned_now.append(stem)
         del state["pending"][stem]
-        print(f"[LEARN] {stem}: agent {p['decision']} ({p['arm']}), vous {user_dec}, accord {agreement(p['decision'], user_dec):.1f}")
+        if draft.exists() and not DRY_RUN:
+            draft.unlink()
+            print(f"[CLEAN] {draft.name} supprimé après apprentissage.", flush=True)
+        print(f"[LEARN] {stem}: agent {p['decision']} ({p['arm']}), vous {user_dec}, accord {agreement(p['decision'], user_dec):.1f}", flush=True)
     return learned_now
 
 
