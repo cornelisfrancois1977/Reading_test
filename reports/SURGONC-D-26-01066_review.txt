@@ -1,3 +1,4 @@
+DECISION: ACCEPT 
 General impressions: The article investigates percutaneous cryoablation for desmoid tumors through a systematic review and meta analysis (p. 1, 6). Given the shift toward less morbid options for desmoid fibromatosis, this synthesis offers clinical value for interventional oncology. The authors transparently address the limitations of single arm observational data and rate evidence certainty using GRADE (p. 14, 25).
 
 Title: The title is concise, clear, and accurately reflects the intervention, target pathology, and study design (p. 1, 4). No changes are required.
