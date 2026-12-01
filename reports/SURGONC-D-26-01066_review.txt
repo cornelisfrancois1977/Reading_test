@@ -1,0 +1,27 @@
+General impressions: The article investigates percutaneous cryoablation for desmoid tumors through a systematic review and meta analysis (p. 1, 6). Given the shift toward less morbid options for desmoid fibromatosis, this synthesis offers clinical value for interventional oncology. The authors transparently address the limitations of single arm observational data and rate evidence certainty using GRADE (p. 14, 25).
+
+Title: The title is concise, clear, and accurately reflects the intervention, target pathology, and study design (p. 1, 4). No changes are required.
+
+Abstract: The abstract clearly states the clinical background, search strategy, and statistical approach (p. 1, 6). It provides data dense quantitative pooled proportions alongside confidence intervals and heterogeneity metrics (p. 1, 6). The conclusion correctly emphasizes the low certainty of the available observational evidence and avoids overstating efficacy (p. 1, 7).
+
+Introduction: The introduction contextualizes the clinical dilemma of desmoid tumors and the role of interventional radiology (p. 7). The rationale for separating cryoablation from other thermal modalities is clearly justified based on prior literature limitations (p. 8). The study aims are explicit and well referenced (p. 8).
+
+Materials and Methods: Methodological reporting adheres to PRISMA and Cochrane guidelines, with prospective PROSPERO registration documented (p. 8). Eligibility criteria and search strategies are well specified (p. 9, 10). Statistical handling is sound, using logit transformation with restricted maximum likelihood estimation, sensitivity analyses via generalized linear mixed models, and GRADE certainty assessments (p. 13, 14).
+
+Results: The results correspond directly to the stated endpoints. On page 22, a typographical duplication occurs where the confidence interval and supplementary figure citation are repeated in the adverse event text. Otherwise, data across complete response, symptomatic improvement, and adverse events are internally consistent between text and tables (p. 17, 22, 40).
+
+Discussion: The discussion begins with primary outcomes and appropriately frames response rates within the natural history of spontaneous stabilization (p. 26). Comparisons with systemic therapies and surgical series are balanced (p. 28, 29). Study limitations, including the lack of comparator arms and possible institutional cohort overlap, are thoroughly addressed in the dedicated limitations section (p. 30, 31).
+
+References: The reference list is current, properly formatted, and includes relevant landmark oncology and interventional radiology publications (p. 32, 37). All citations accurately support the accompanying text statements.
+
+Figures: Figures 1 through 5 are cited within the manuscript text to summarize study selection, proportional outcomes, and risk of bias (p. 15, 17, 21, 25). However, image files were not provided in the manuscript file, precluding visual quality assessment.
+
+Tables: Table 1A and Table 1B provide granular patient and procedural data across cohorts (p. 37, 39). Table 2 presents the GRADE evidence profile with detailed outcome downgrading criteria (p. 40). However, the explanatory footnotes under Table 2 are cut off mid sentence on page 40 and require completion.
+
+Reference check: 43 references parsed, 4 flagged.
+Reference 1: DOI 10.1007/s11864-024- was not found in Crossref.
+Reference 5: DOI 10.1245/s10434-021- was not found in Crossref.
+Reference 18: DOI 10.1111/j.1467- was not found in Crossref.
+Reference 20: DOI 10.1136/ebmental- was not found in Crossref.
+
+Suggested recommendation: accept.

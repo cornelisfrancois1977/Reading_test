@@ -1,4 +1,4 @@
-Reviews learned: 7. Drafts waiting for your final version: 0.
+Reviews learned: 7. Drafts waiting for your final version: 1.
 Decision agreement, all: exact 6/7 (86%), mean score 0.93 (1 exact, 0.5 one level apart, 0 otherwise).
 Last 5: mean score 1.00, before that 0.75.
 
