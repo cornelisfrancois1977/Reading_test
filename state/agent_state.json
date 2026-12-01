@@ -1,35 +1,5 @@
 {
-  "pending": {
-    "SURGONC-D-26-01066": {
-      "date": "2026-12-01",
-      "study_type": "systematic review and meta-analysis",
-      "agent_raw": {
-        "general": 0.0,
-        "title": 0.0,
-        "abstract": 0.0,
-        "introduction": 0.0,
-        "methods": 0.0,
-        "results": 1.0,
-        "discussion": 0.0,
-        "references": 0.0,
-        "figures": 0.0,
-        "tables": 1.0
-      },
-      "score": 0.258,
-      "arm": "BALANCED",
-      "decision": "accept",
-      "context": [
-        1.4253,
-        0.7166666666666667,
-        0.09302325581395349,
-        0.25793650793650796,
-        0.0
-      ],
-      "refs": 43,
-      "flagged": 4,
-      "hash": "53e492ae61adb578"
-    }
-  },
+  "pending": {},
   "learned": [
     "ERGONOMICS_MEDICINA_2021",
     "CRYO_UMBILICUS_ER_2026",
@@ -37,7 +7,8 @@
     "MMAE_JVIR_2026",
     "PIIS1051044323001884",
     "RIJV_draft",
-    "SCI-26-3214_Proof_hi"
+    "SCI-26-3214_Proof_hi",
+    "SURGONC-D-26-01066"
   ],
   "section_log": [
     {
@@ -228,6 +199,33 @@
         "figures": 0.0,
         "tables": 0.0
       }
+    },
+    {
+      "id": "SURGONC-D-26-01066",
+      "agent": {
+        "general": 0.0,
+        "title": 0.0,
+        "abstract": 0.0,
+        "introduction": 0.0,
+        "methods": 0.0,
+        "results": 1.0,
+        "discussion": 0.0,
+        "references": 0.0,
+        "figures": 0.0,
+        "tables": 1.0
+      },
+      "user": {
+        "general": 0.0,
+        "title": 0.0,
+        "abstract": 0.0,
+        "introduction": 0.0,
+        "methods": 0.0,
+        "results": 1.0,
+        "discussion": 0.0,
+        "references": 1.0,
+        "figures": 1.0,
+        "tables": 1.0
+      }
     }
   ],
   "decision_log": [
@@ -286,6 +284,14 @@
       "user": "accept",
       "arm": "BALANCED",
       "score": 0.19
+    },
+    {
+      "id": "SURGONC-D-26-01066",
+      "date": "2026-12-01",
+      "agent": "accept",
+      "user": "accept",
+      "arm": "BALANCED",
+      "score": 0.258
     }
   ],
   "edit_log": [
@@ -321,6 +327,11 @@
     },
     {
       "id": "SCI-26-3214_Proof_hi",
+      "sim": 1.0,
+      "len_ratio": 1.0
+    },
+    {
+      "id": "SURGONC-D-26-01066",
       "sim": 1.0,
       "len_ratio": 1.0
     }
@@ -594,6 +605,45 @@
         0.0,
         0.0,
         0.19047619047619047,
+        0.0
+      ],
+      "arm": "STRICT",
+      "reward": 1.0
+    },
+    {
+      "id": "SURGONC-D-26-01066",
+      "date": "2026-12-01",
+      "context": [
+        1.4253,
+        0.7166666666666667,
+        0.09302325581395349,
+        0.25793650793650796,
+        0.0
+      ],
+      "arm": "LENIENT",
+      "reward": 1.0
+    },
+    {
+      "id": "SURGONC-D-26-01066",
+      "date": "2026-12-01",
+      "context": [
+        1.4253,
+        0.7166666666666667,
+        0.09302325581395349,
+        0.25793650793650796,
+        0.0
+      ],
+      "arm": "BALANCED",
+      "reward": 1.0
+    },
+    {
+      "id": "SURGONC-D-26-01066",
+      "date": "2026-12-01",
+      "context": [
+        1.4253,
+        0.7166666666666667,
+        0.09302325581395349,
+        0.25793650793650796,
         0.0
       ],
       "arm": "STRICT",
