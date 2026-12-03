@@ -1,0 +1,23 @@
+General impressions: The article evaluates iatrogenic vascular injury following iliac bone marrow aspiration and biopsy through a patient level systematic review of forty two studies (p. 1, 3). This synthesis addresses a clinically significant gap in procedural safety and provides relevant anatomical and diagnostic data for interventional radiologists (p. 4).
+
+Title: The title is concise, clear, and accurately reflects the target pathology, the procedure, the study design, and the scope of reporting completeness (p. 1).
+
+Abstract: The abstract stands alone and clearly summarizes the objectives, literature search, study selection, quantitative findings, and conclusions without overstating the certainty of the evidence (p. 1, 3).
+
+Introduction: The introduction establishes the clinical rationale by detailing the risks of bone marrow aspiration and biopsy and the morbidity associated with pelvic vascular injuries (p. 4). The aims are explicitly defined and appropriately referenced (p. 4).
+
+Materials and Methods: The review protocol is registered in PROSPERO and reported in accordance with PRISMA guidelines (p. 5). Eligibility criteria, search strategies, and Joanna Briggs Institute appraisal methods are clearly outlined (p. 5, 6). However, the search is restricted to English language publications, which introduces potential language bias (p. 5).
+
+Results: The results correspond directly to the stated endpoints, reporting data across fifty one patients from forty two studies (p. 7). Numerical findings, including presentation timing, imaging diagnostic performance, injured vessels, and management outcomes, are internally consistent across the text and accompanying tables (p. 7, 17, 19, 20, 21).
+
+Discussion: The discussion opens with primary findings regarding clinical presentation patterns and imaging pathways (p. 9). Comparisons with existing literature are balanced, and study limitations are thoroughly addressed in the penultimate paragraph prior to the conclusion (p. 10, 11).
+
+References: The reference list is current, properly formatted, and includes relevant landmark publications in haematology, pathology, and interventional radiology that directly support the statements made in the text (p. 13, 14, 15).
+
+Figures: Figures 1 through 4 provide clear visual summaries of study selection, pelvic vascular anatomy, reporting completeness, and a clinical management pathway (p. 22, 23, 24, 26, 27). The annotations are concordant with the text (p. 7, 9, 10).
+
+Tables: Tables 1 through 5 present granular patient characteristics, imaging comparisons, vascular lesion categories, and management outcomes with detailed descriptive definitions (p. 16, 17, 19, 20, 21). The data are well organized and support the synthesis (p. 6, 7).
+
+Reference check: the reference list could not be parsed automatically.
+
+Suggested recommendation: accept.

@@ -1,5 +1,35 @@
 {
-  "pending": {},
+  "pending": {
+    "BJR-D-26-00850_reviewer": {
+      "date": "2026-12-03",
+      "study_type": "systematic review",
+      "agent_raw": {
+        "general": 0.0,
+        "title": 0.0,
+        "abstract": 0.0,
+        "introduction": 0.0,
+        "methods": 1.0,
+        "results": 0.0,
+        "discussion": 0.0,
+        "references": 0.0,
+        "figures": 0.0,
+        "tables": 0.0
+      },
+      "score": 0.216,
+      "arm": "BALANCED",
+      "decision": "accept",
+      "context": [
+        1.078,
+        0.0,
+        0.0,
+        0.2161172161172161,
+        0.0
+      ],
+      "refs": 0,
+      "flagged": 0,
+      "hash": "04d3acf265fc6664"
+    }
+  },
   "learned": [
     "ERGONOMICS_MEDICINA_2021",
     "CRYO_UMBILICUS_ER_2026",
