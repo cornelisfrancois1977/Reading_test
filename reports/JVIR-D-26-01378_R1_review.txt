@@ -1,0 +1,23 @@
+General impressions: The article demonstrates technical feasibility of integrating three dimensional magnetic resonance imaging with real time ultrasound and radiofrequency stimulation for trigeminal neuralgia (p. 5, 6). While limited to three patients without comparative controls or long term follow up, the workflow provides novel preliminary technical insights for image guided interventions (p. 7, 8).
+
+Title: The title is concise and accurately reflects the feasibility design, intervention, and target pathology (p. 5). No changes are required.
+
+Abstract: The abstract presented in the tracked changes section summarizes the background, methods, and descriptive results across three patients (p. 12, 13). It provides procedural timing and visual analog scale changes while appropriately recognizing the need for larger comparative studies (p. 13).
+
+Introduction: The introductory paragraphs establish the clinical context of trigeminal neuralgia and justify combining magnetic resonance neurography with ultrashort echo time sequences to overcome computed tomography visualization limitations (p. 5). The study objective is clearly stated (p. 6).
+
+Materials and Methods: Ethical approval and patient selection criteria are documented (p. 6). Procedural parameters for imaging acquisition, ultrasound synchronization, stimulation, and radiofrequency treatment are detailed (p. 6, 7). Formal reporting guideline adherence and prospective trial registration are not specified (p. 6).
+
+Results: The results match the feasibility endpoints, detailing procedural times and individual visual analog scale reductions (p. 7). The numerical values are internally consistent between the text and abstract (p. 7, 13). However, the supplementary video legend is duplicated verbatim on page 11 (p. 11).
+
+Discussion: The text opens with primary feasibility findings and details the technical rationale for each modality (p. 8). Study limitations, including small sample size, lack of comparator group, short follow up, and retention of computed tomography verification, are framed in the penultimate paragraph (p. 8, 9). The conclusions remain grounded in the presented proof of concept data (p. 9).
+
+References: The clean manuscript includes four relevant and recent references supporting the technical claims (p. 9). The citations directly correspond to the text statements.
+
+Figures: Figures 1 through 6 and Supplementary Video 1 demonstrate procedural steps, anatomical annotations, and needle tip placement (p. 10, 11, 30 to 35). The visual materials correspond with the narrative text.
+
+Tables: No tables were included in the manuscript for evaluation.
+
+Reference check: the reference list could not be parsed automatically.
+
+Suggested recommendation: accept.
