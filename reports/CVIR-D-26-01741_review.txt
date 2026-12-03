@@ -1,0 +1,27 @@
+General impressions: The article evaluates an automated technique for quantifying renal cell carcinoma ablation margins using artificial intelligence segmentation and deformable registration (p. 1, 4). The topic addresses an ongoing clinical need in interventional oncology, offering potential improvements over manual 2D assessments (p. 3, 4).
+
+Title: The title accurately reflects the core methodology, clinical target, and comparative nature of the investigation (p. 1, 2).
+
+Abstract: The abstract summarizes the clinical purpose, methodology, and primary quantitative metrics, although the multivariable results reported in the abstract text differ slightly from the final table outputs regarding confidence intervals (p. 1, 2, 20).
+
+Introduction: The introduction outlines the limitations of treatment versus achieved ablation margins and cites relevant organ specific literature from the liver and kidney (p. 3). However, the explanation of treatment versus achieved margins is excessively detailed for an introduction and partially belongs in the discussion section (p. 3).
+
+Materials and Methods: The study reports institutional review board approval and details patient selection criteria alongside statistical modeling (p. 4, 6). The workflow relies on a single reader for manual 2D measurements without reporting interobserver variability, and interreader reproducibility for the automated software is omitted (p. 5, 10).
+
+Results: The results present receiver operating characteristic curves and regression models comparing 2D and 3D metrics (p. 5, 6, 19, 20). Discrepancies exist between the text and Table 5, where the multivariable hazard ratio for the 2D manual minimum margin is listed as 0.79 on page 6 but appears as 0.96 in Table 5 (p. 6, 20).
+
+Discussion: The discussion opens with primary findings and contextualizes them against existing thermal ablation literature (p. 7, 8). Study limitations such as sample size and the time interval between preprocedural imaging and ablation are addressed, though reader variability should also be included (p. 8, 10).
+
+References: The references are current, appropriately formatted, and provide suitable background support for thermal ablation principles and imaging techniques (p. 11, 12, 13).
+
+Figures: The figures provide clear visual examples of 2D manual measurements, 3D surface reconstructions, receiver operating characteristic curves, and Kaplan Meier survival analyses (p. 13, 14, 15, 16).
+
+Tables: Tables 1 through 5 summarize patient demographics, diagnostic metrics, and regression outputs (p. 17, 18, 19, 20). As noted previously, the multivariable regression data for the 2D manual minimum margin presented in Table 5 conflict with the values stated in the text on page 6 (p. 6, 20).
+
+Reference check: 18 references parsed, 4 flagged.
+Reference 2: no matching record found, verify manually.
+Reference 7: no matching record found, verify manually.
+Reference 9: no matching record found, verify manually.
+Reference 10: no matching record found, verify manually.
+
+Suggested recommendation: minor revision.

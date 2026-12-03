@@ -28,6 +28,35 @@
       "refs": 0,
       "flagged": 0,
       "hash": "04d3acf265fc6664"
+    },
+    "CVIR-D-26-01741": {
+      "date": "2026-12-03",
+      "study_type": "retrospective cohort",
+      "agent_raw": {
+        "general": 1.0,
+        "title": 0.0,
+        "abstract": 1.0,
+        "introduction": 1.0,
+        "methods": 2.0,
+        "results": 2.0,
+        "discussion": 1.0,
+        "references": 0.0,
+        "figures": 0.0,
+        "tables": 1.0
+      },
+      "score": 1.264,
+      "arm": "BALANCED",
+      "decision": "minor",
+      "context": [
+        0.6081,
+        0.3,
+        0.2222222222222222,
+        1.263736263736264,
+        0.0
+      ],
+      "refs": 18,
+      "flagged": 4,
+      "hash": "3cdfea9f751ffc01"
     }
   },
   "learned": [
