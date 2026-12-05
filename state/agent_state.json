@@ -57,6 +57,35 @@
       "refs": 18,
       "flagged": 4,
       "hash": "3cdfea9f751ffc01"
+    },
+    "CVIR-D-26-01827": {
+      "date": "2026-12-05",
+      "study_type": "in vitro simulation study",
+      "agent_raw": {
+        "general": 1.0,
+        "title": 1.0,
+        "abstract": 1.0,
+        "introduction": 1.0,
+        "methods": 2.0,
+        "results": 1.0,
+        "discussion": 1.0,
+        "references": 0.0,
+        "figures": 1.0,
+        "tables": 1.0
+      },
+      "score": 1.168,
+      "arm": "BALANCED",
+      "decision": "minor",
+      "context": [
+        1.0195,
+        0.4166666666666667,
+        0.16,
+        1.1684981684981686,
+        0.0
+      ],
+      "refs": 25,
+      "flagged": 4,
+      "hash": "f97abeb69fd18a5d"
     }
   },
   "learned": [
