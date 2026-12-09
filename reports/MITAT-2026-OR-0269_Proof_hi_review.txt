@@ -1,0 +1,33 @@
+General impressions: The article assesses a disposable needle incorporating real time angle feedback using a phantom experiment and a nine patient pilot series (p. 4, 7). The concept of sensor based angular feedback without external positioning towers offers technical interest for computed tomography guidance. However, the study provides only early technical feasibility. The absence of diagnostic biopsy outcomes, patient adverse events, and radiation dose metrics limits clinical applicability for interventional radiology practice.
+
+Title: The title is concise, clear, and accurately reflects the evaluated needle device, the experimental phantom benchmark, and the preliminary clinical case series (p. 2). No changes are required.
+
+Abstract: The abstract provides a clear objective, summarizes both experimental phases, and reports quantitative metrics with standard deviations and confidence intervals (p. 3). The authors state balanced conclusions without claiming clinical superiority or angular accuracy improvements (p. 3).
+
+Introduction: The introduction provides sound clinical rationale regarding percutaneous transthoracic needle access and associated risks (p. 4). The background appropriately references previous inertial measurement units and navigation approaches (p. 4). The study objectives and technical scope are stated clearly (p. 4, 5).
+
+Materials and Methods: The authors provide ethical approval details and informed consent documentation (p. 5). However, important methodological details are absent. Target sizes, depths, and trajectories in the silicone phantom are omitted (p. 5). The derivation and mathematical definition of the normalization parameter in the accuracy score formula are not explained (p. 6). Operator counts and experience levels remain unspecified (p. 5). Clinical descriptions omit needle gauge, nodule diameter criteria, and adverse event definitions (p. 7).
+
+Results: Phantom results align with the stated metrics, but reporting only signed angular deviations conceals bidirectional orientation error because positive and negative deviations cancel out (p. 8). Absolute angular deviations should be provided. In the clinical series, essential clinical outcomes are omitted, including nodule dimensions, needle path lengths, diagnostic tissue yield, and procedural complications such as pneumothorax or pulmonary hemorrhage (p. 9).
+
+Discussion: The discussion opens with primary findings and contextualizes results against literature on puncture navigation (p. 10). The authors appropriately interpret the geometric overlap between the accuracy score and first pass success (p. 10). Limitations are presented in the penultimate paragraph, addressing living tissue motion, lack of control patients, and small clinical sample size (p. 11). Conclusions remain guarded and supported by the presented data (p. 12).
+
+References: The references are relevant, recent, and properly formatted (p. 13, 15). Citations support the statements made in the background and discussion sections.
+
+Figures: Figure legends for Figures 1 through 4 are provided on pages 16 and 17. However, the manuscript file contains blank placeholder pages without image graphics (p. 20, 23). This omission prevents assessment of image quality, labeling, and graphical data representations.
+
+Tables: Table 1 and Table 2 present phantom performance and logistic regression results clearly with confidence intervals (p. 18, 19). However, the nine clinical cases lack a dedicated table summarizing patient age, nodule location, nodule diameter, needle gauge, passes required, histological yield, and complications (p. 9, 10).
+
+Reference check: 35 references parsed, 10 flagged.
+Reference 6: no matching record found, verify manually.
+Reference 7: no matching record found, verify manually.
+Reference 8: no matching record found, verify manually.
+Reference 10: the matched record is titled "Use of Electromagnetic Navigational Transthoracic Needle Aspiration (E-TTNA) for Sampling ", which does not fit the citation.
+Reference 21: no matching record found, verify manually.
+Reference 22: no matching record found, verify manually.
+Reference 23: no matching record found, verify manually.
+Reference 24: no matching record found, verify manually.
+Reference 25: no matching record found, verify manually.
+Reference 33: no matching record found, verify manually.
+
+Suggested recommendation: minor revision.

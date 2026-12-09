@@ -86,6 +86,35 @@
       "refs": 25,
       "flagged": 4,
       "hash": "f97abeb69fd18a5d"
+    },
+    "MITAT-2026-OR-0269_Proof_hi": {
+      "date": "2026-12-09",
+      "study_type": "phantom experiment and prospective case series",
+      "agent_raw": {
+        "general": 1.0,
+        "title": 0.0,
+        "abstract": 0.0,
+        "introduction": 0.0,
+        "methods": 2.0,
+        "results": 2.0,
+        "discussion": 0.0,
+        "references": 0.0,
+        "figures": 2.0,
+        "tables": 1.0
+      },
+      "score": 1.026,
+      "arm": "BALANCED",
+      "decision": "minor",
+      "context": [
+        0.6321,
+        0.5833333333333334,
+        0.2857142857142857,
+        1.0256410256410258,
+        0.0
+      ],
+      "refs": 35,
+      "flagged": 10,
+      "hash": "b7099cbe464f511f"
     }
   },
   "learned": [
