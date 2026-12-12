@@ -1,3 +1,5 @@
+DECISION = MAJOR
+
 General impressions: The article assesses a disposable needle incorporating real time angle feedback using a phantom experiment and a nine patient pilot series (p. 4, 7). The concept of sensor based angular feedback without external positioning towers offers technical interest for computed tomography guidance. However, the study provides only early technical feasibility. The absence of diagnostic biopsy outcomes, patient adverse events, and radiation dose metrics limits clinical applicability for interventional radiology practice.
 
 Title: The title is concise, clear, and accurately reflects the evaluated needle device, the experimental phantom benchmark, and the preliminary clinical case series (p. 2). No changes are required.
