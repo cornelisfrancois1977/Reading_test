@@ -1,3 +1,5 @@
+DECISION = ACCEPT
+
 General impressions: The article assesses procedural workflow using augmented reality combined with cone beam computed tomography fusion for needle interventions (p. 1, 8). While the technology is relevant to interventional radiology, the single center retrospective series evaluates only 21 patients (p. 8). Procedural efficacy cannot be determined because targeting accuracy was not measured (p. 16). The evaluation provides early feasibility data, but substantial commercial conflicts of interest among authors require careful interpretation of workflow claims (p. 23).
 
 Title: The title accurately reflects the intervention and investigational platform evaluated in the study (p. 1, 3). It is sufficiently concise and gives readers an accurate summary of the article scope. No revisions are required.
