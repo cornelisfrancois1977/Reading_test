@@ -1,3 +1,5 @@
+DECISION = MINOR
+
 General impressions: The article evaluates iatrogenic vascular injury following iliac bone marrow aspiration and biopsy through a patient level systematic review of forty two studies (p. 1, 3). This synthesis addresses a clinically significant gap in procedural safety and provides relevant anatomical and diagnostic data for interventional radiologists (p. 4).
 
 Title: The title is concise, clear, and accurately reflects the target pathology, the procedure, the study design, and the scope of reporting completeness (p. 1).
