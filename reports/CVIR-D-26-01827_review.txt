@@ -1,3 +1,5 @@
+DECISION = MAJOR
+
 General impressions: This in vitro simulation study evaluates early learning and skill transfer using the PANVIS Star master slave panvascular interventional robot across three vascular beds (p. 1, 7, 12). While endovascular robotics is of interest to interventional radiologists, the translation of phantom catheterization by novices and a single bifurcation alignment trial without balloon deployment remains limited (p. 12, 13). Small cohort sizes also constrain applicability to clinical practice (p. 12).
 
 Title: The title on the manuscript header differs from the title page (p. 1, 5). The header states Early Learning and Skill Transfer in Pan Vascular Interventional Robotics Across Vascular Beds and Operator Experience Levels, whereas page 5 reads Early Learning Characteristics and Skill Transfer in Master Slave Isomorphic Pan Vascular Interventional Robotic System. The authors should reconcile this discrepancy (p. 1, 5).
