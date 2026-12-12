@@ -1,3 +1,5 @@
+DECISION = MINOR
+
 General impressions: The article demonstrates technical feasibility of integrating three dimensional magnetic resonance imaging with real time ultrasound and radiofrequency stimulation for trigeminal neuralgia (p. 5, 6). While limited to three patients without comparative controls or long term follow up, the workflow provides novel preliminary technical insights for image guided interventions (p. 7, 8).
 
 Title: The title is concise and accurately reflects the feasibility design, intervention, and target pathology (p. 5). No changes are required.
