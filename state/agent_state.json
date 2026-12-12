@@ -116,35 +116,6 @@
       "flagged": 10,
       "hash": "b7099cbe464f511f"
     },
-    "CVIR-D-26-01856_reviewer": {
-      "date": "2026-12-12",
-      "study_type": "algorithm validation study",
-      "agent_raw": {
-        "general": 1.0,
-        "title": 1.0,
-        "abstract": 1.0,
-        "introduction": 0.0,
-        "methods": 2.0,
-        "results": 2.0,
-        "discussion": 1.0,
-        "references": 0.0,
-        "figures": 1.0,
-        "tables": 0.0
-      },
-      "score": 1.216,
-      "arm": "BALANCED",
-      "decision": "minor",
-      "context": [
-        0.7541,
-        0.0,
-        0.0,
-        1.2161172161172162,
-        0.0
-      ],
-      "refs": 0,
-      "flagged": 0,
-      "hash": "6052d5f763078ed9"
-    },
     "JMedXR-2026-0019.R1_Proof_hi": {
       "date": "2026-12-12",
       "study_type": "retrospective cohort",
@@ -241,7 +212,8 @@
     "PIIS1051044323001884",
     "RIJV_draft",
     "SCI-26-3214_Proof_hi",
-    "SURGONC-D-26-01066"
+    "SURGONC-D-26-01066",
+    "CVIR-D-26-01856_reviewer"
   ],
   "section_log": [
     {
@@ -459,6 +431,33 @@
         "figures": 1.0,
         "tables": 1.0
       }
+    },
+    {
+      "id": "CVIR-D-26-01856_reviewer",
+      "agent": {
+        "general": 1.0,
+        "title": 1.0,
+        "abstract": 1.0,
+        "introduction": 0.0,
+        "methods": 2.0,
+        "results": 2.0,
+        "discussion": 1.0,
+        "references": 0.0,
+        "figures": 1.0,
+        "tables": 0.0
+      },
+      "user": {
+        "general": 2.0,
+        "title": 0.0,
+        "abstract": 1.0,
+        "introduction": 1.0,
+        "methods": 3.0,
+        "results": 2.0,
+        "discussion": 2.0,
+        "references": 1.0,
+        "figures": 1.0,
+        "tables": 1.0
+      }
     }
   ],
   "decision_log": [
@@ -525,6 +524,14 @@
       "user": "accept",
       "arm": "BALANCED",
       "score": 0.258
+    },
+    {
+      "id": "CVIR-D-26-01856_reviewer",
+      "date": "2026-12-12",
+      "agent": "minor",
+      "user": "major",
+      "arm": "BALANCED",
+      "score": 1.216
     }
   ],
   "edit_log": [
@@ -567,6 +574,11 @@
       "id": "SURGONC-D-26-01066",
       "sim": 1.0,
       "len_ratio": 1.0
+    },
+    {
+      "id": "CVIR-D-26-01856_reviewer",
+      "sim": 0.087,
+      "len_ratio": 0.44
     }
   ],
   "bandit_memory": [
@@ -877,6 +889,45 @@
         0.7166666666666667,
         0.09302325581395349,
         0.25793650793650796,
+        0.0
+      ],
+      "arm": "STRICT",
+      "reward": 1.0
+    },
+    {
+      "id": "CVIR-D-26-01856_reviewer",
+      "date": "2026-12-12",
+      "context": [
+        0.7541,
+        0.0,
+        0.0,
+        1.2161172161172162,
+        0.0
+      ],
+      "arm": "LENIENT",
+      "reward": 0.5
+    },
+    {
+      "id": "CVIR-D-26-01856_reviewer",
+      "date": "2026-12-12",
+      "context": [
+        0.7541,
+        0.0,
+        0.0,
+        1.2161172161172162,
+        0.0
+      ],
+      "arm": "BALANCED",
+      "reward": 0.5
+    },
+    {
+      "id": "CVIR-D-26-01856_reviewer",
+      "date": "2026-12-12",
+      "context": [
+        0.7541,
+        0.0,
+        0.0,
+        1.2161172161172162,
         0.0
       ],
       "arm": "STRICT",
