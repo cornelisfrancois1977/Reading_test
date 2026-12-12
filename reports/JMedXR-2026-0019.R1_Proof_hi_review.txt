@@ -1,0 +1,23 @@
+General impressions: The article assesses procedural workflow using augmented reality combined with cone beam computed tomography fusion for needle interventions (p. 1, 8). While the technology is relevant to interventional radiology, the single center retrospective series evaluates only 21 patients (p. 8). Procedural efficacy cannot be determined because targeting accuracy was not measured (p. 16). The evaluation provides early feasibility data, but substantial commercial conflicts of interest among authors require careful interpretation of workflow claims (p. 23).
+
+Title: The title accurately reflects the intervention and investigational platform evaluated in the study (p. 1, 3). It is sufficiently concise and gives readers an accurate summary of the article scope. No revisions are required.
+
+Abstract: The abstract contains incomplete sentences, duplicated phrases, and unaccepted tracked changes (p. 1, 5, 6). Editorial fragments such as An aAugmented reality and poor CBCT visibilitylesion visibility undermine readability (p. 5). The reported reduction in fusion time contains conflicting numeric values across sentences (p. 5, 6). The authors must clean all editorial markup and ensure quantitative procedural metrics are internally consistent before publication.
+
+Introduction: The introduction establishes the clinical rationale for augmented reality and real time multimodal fusion (p. 7). However, unaccepted tracked changes remain in the prose (p. 7). In addition, the final two paragraphs describing preprocedural diagnostic imaging and study objectives on page 7 are duplicated verbatim in the methods section on page 8. The authors should remove the editorial revisions and delete the redundant text.
+
+Materials and Methods: The methods section opens with two redundant paragraphs duplicated from the introduction (p. 8). Institutional review board approval is documented (p. 8). Five development cases and two technical failures were excluded from procedural timing analyses without predefined criteria (p. 9, 13). The protocol lacks objective measures of targeting accuracy, needle repositioning frequency, or registration target error. The authors should explain how registration accuracy was validated intraprocedurally and justify the case exclusions.
+
+Results: The results contain critical errors and contradictory data. Table 1 lists impossible age ranges of 18 to 345 and 700 to 95, as well as 120 female patients in a 21 patient study (p. 11). Table 2 reports 11 total biopsies, yet the organ subcategories sum to 20 (p. 12). Procedural times on page 14 lack standard deviations or statistical comparisons. Tracked text on page 15 corrupts time differences into 179 and 142 minutes.
+
+Discussion: The discussion appropriately identifies workflow bottlenecks and radiation exposure (p. 14, 16). However, the text suffers from extensive cut and paste errors. Identical sentences regarding the image fusion platform are repeated verbatim across three consecutive pages (p. 15, 16, 17). Unresolved tracked changes obscure procedural time comparisons on page 15. The authors appropriately concede that targeting accuracy was not evaluated, but they must thoroughly revise the text to remove duplicate statements and erroneous numbers.
+
+References: The references are generally relevant, but the reference list contains significant omissions. References 9 and 10 are incomplete citations that lack journal titles, publication years, volume numbers, and page ranges (p. 24). The authors must supply complete bibliographic metadata for both citations and verify that all referenced claims are correctly supported.
+
+Figures: Figure captions describe the augmented reality platform and clinical cases (p. 19, 21). However, the image files themselves were omitted from the manuscript, preventing assessment of image fusion quality, holographic display fidelity, or needle trajectory alignment. The authors must provide high resolution figure files showing the system hardware and clinical overlays.
+
+Tables: The tables contain severe errors that invalidate the reported patient characteristics. Table 1 contains extreme typos in age ranges and patient counts, reporting 120 females out of 21 patients (p. 11). Table 2 contains internal arithmetic discrepancies where biopsy subtype entries do not sum to the total biopsy count (p. 12). Table 3 lists median or mean times without indicating variance measures (p. 14). All tables require thorough correction.
+
+Reference check: the reference list could not be parsed automatically.
+
+Suggested recommendation: major revision.

@@ -1,0 +1,23 @@
+General impressions: The study addresses an automated planning tool for endovascular aneurysm repair that combines stent graft sizing and C arm angulation (p. 4, 5). Automating these dual tasks beyond basic segmentation is clinically relevant and holds interest for the readership. However, evaluating device sizing on only twenty cases limits the clinical weight of the findings (p. 6, 9).
+
+Title: The title conveys the subject matter clearly but adopts an informal tone with the phrase The Endovascular Specialists Ally (p. 1, 2). A more technical title specifying the automated planning functions and comparative validation would better suit a scientific publication.
+
+Abstract: The abstract summarizes the study rationale, statistical approach, and primary findings (p. 1, 2). However, it implies that all seventy patients were used for stent graft sizing, whereas that analysis was restricted to twenty patients (p. 2, 6). The text should clearly state the sample sizes for both endpoints.
+
+Introduction: The introduction presents the clinical background of preoperative planning in endovascular repair and identifies the gap between automated vessel segmentation and actionable procedural decisions (p. 4). Relevant literature is appropriately cited (p. 4, 5). The study objectives are clearly defined without prematurely presenting results.
+
+Materials and Methods: Institutional review board approval is documented alongside public repositories (p. 5). Several details are missing. The authors do not identify the two stent graft manufacturers (p. 6). Patient demographic and anatomical characteristics are omitted. The segmentation network architecture is omitted and cited elsewhere (p. 5). Sizing validation was restricted to twenty cases without explaining the selection criteria or power rationale (p. 6).
+
+Results: Reported values align with the stated endpoints across device selection and fluoroscopic views (p. 9, 10). However, the claim that renal angulation agreement remained within ten degrees conflicts with Table 2, where the limits of agreement span from negative 11.4 to positive 11.6 degrees (p. 10, 22). Similarly, hypogastric limits exceed twenty degrees (p. 22). Non significance on repeated measures ANOVA does not establish equivalence (p. 10).
+
+Discussion: The discussion contextualizes the findings and compares the results against published procedural benchmarks (p. 11, 13). However, the limitations section is very brief and fails to address the small cohort of twenty patients for device sizing, the unblinded nature of surgeon assessments, and the inability to simulate wire induced anatomical deformation during real interventions (p. 14, 15).
+
+References: The reference list includes recent and pertinent literature covering aneurysm repair, artificial intelligence tools, and fluoroscopic optimization (p. 15, 21). Citations directly support the statements made in the text. Formatting is consistent throughout.
+
+Figures: Detailed captions for Figures 1 through 6 are provided in the text (p. 24, 28). However, the image files themselves are represented only as download placeholders in the manuscript document (p. 29, 34). Visual resolution, color coding, and graphic legibility could therefore not be verified.
+
+Tables: Tables 1, 2, and 3 are clearly organized and contain informative data on match frequencies, Bland Altman limits, and median angulations (p. 22, 24). Footnotes adequately explain directional signs for angulation parameters (p. 22, 24).
+
+Reference check: the reference list could not be parsed automatically.
+
+Suggested recommendation: minor revision.
