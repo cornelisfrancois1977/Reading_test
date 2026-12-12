@@ -1,0 +1,127 @@
+DECISION = MAJOR REVISION
+
+1. General comments:
+
+This is a methodologically rigorous and refreshingly honest retrospective
+two-center study that uses explainable machine learning in a way that
+departs from the usual predictive-calculator framing. The authors pose two
+linked questions, whether clinically significant renal function loss after
+partial nephrectomy or radiofrequency ablation can be predicted from
+routine preoperative variables, and whether treatment allocation can be
+recovered from those same variables. The central insight, that a
+well-discriminating treatment-selection model functions as a transparent
+diagnostic of confounding by indication rather than as a clinical tool, is
+intellectually sound and clearly communicated. The multi-algorithm
+benchmarking, bootstrap confidence intervals, repeated cross-validation,
+and decision-curve analysis reflect careful statistical practice, and the
+authors correctly interpret the negative primary finding as substantive
+rather than a modeling failure. My principal reservation is one of power.
+With only 58 events and an events-per-variable ratio of roughly 4.1, the
+primary negative result rests on a thin foundation, and this limitation
+should be given more prominence rather than treated as a caveat. The
+absence of a Level of Evidence statement and the lack of an explicit
+limitations section are the other main gaps.
+
+2. Detailed comments:
+
+Abstract:
+The abstract is well structured and quantified, and it states both findings
+with appropriate precision. The conclusion correctly frames the comparison
+as reflecting patient selection rather than an intrinsic treatment effect.
+Consider stating the events-per-variable constraint, or at least the small
+number of events, within the abstract so that the strength of the negative
+finding is not overstated. The Level of Evidence line appears in the
+metadata but should be confirmed as present in the manuscript body.
+
+Introduction:
+The introduction is concise and sets up the dual question clearly, and the
+stated aim of producing a transparent characterization rather than a
+deployable calculator is commendable. The rationale for turning SHAP from a
+clinical outcome onto the treatment assignment itself is the conceptual
+core of the paper and could be stated slightly earlier and more explicitly
+for readers less familiar with this use of explainability methods. A
+sentence situating the clinical stakes of renal function preservation after
+treatment of small renal masses would strengthen the opening.
+
+Materials and methods:
+The methods are generally thorough and reproducible. The cohort definition,
+endpoint specification, analytical cohorts, and variable handling are
+clearly described, and the decision to exclude the treatment label and
+contrast-enhanced ultrasound from the selection model to prevent leakage is
+well justified. Several points need attention. First, state explicitly why
+fixed prespecified hyperparameters were chosen over tuning, since this is a
+deliberate design choice with tradeoffs and the current justification is
+brief. Second, clarify how missing data were handled given that no
+imputation was performed, and report how many patients were excluded from
+each analytical cohort and why the primary and secondary cohorts differ
+(273 versus 280). Third, the more than 15 percent eGFR decline threshold is
+defined a priori, but a brief justification with reference to the chosen
+guideline would help readers assess clinical relevance. Fourth, specify the
+timing of the postoperative eGFR determination, since the interval strongly
+affects the outcome.
+
+Results:
+The results are presented clearly and the separation between the two
+analyses is effective. The primary analysis is appropriately reported with
+confidence intervals that all cross the chance line, and the observation
+that high specificity in some boosting classifiers reflects majority-class
+prediction is a valuable detail. The treatment-selection results are robust
+and well described. Report the number of events and the events-per-variable
+ratio again at the point of the primary result so the reader can weight it
+in context. Ensure that all figures and supplementary tables referenced are
+present and correctly numbered.
+
+Discussion:
+The discussion is the strongest part of the manuscript. The interpretation
+of the selection model as a diagnostic of confounding by indication,
+complementary to standardized mean differences, is novel and clearly
+argued, and the link between a treatment-assignment AUC of 0.81 and the
+difficulty of achieving overlap in causal analysis is well made. The
+practical message of reassurance is appropriately hedged. The discussion
+would benefit from a dedicated limitations paragraph that addresses the low
+event count and limited power for the primary analysis, the retrospective
+single-registry origin, the absence of external validation, the fixed
+postoperative eGFR window, and the generalizability of selection patterns
+that are specific to two centers within one health system. The claim of
+equivalent nephroprotection should be stated as consistent with rather than
+demonstrated by a negative predictive result, given the power constraints.
+
+Conclusion:
+The conclusion is measured and aligned with the findings, correctly
+emphasizing that technique comparisons must account for systematic
+selection. Reinforce that the negative primary finding is
+hypothesis-generating under acknowledged power limits rather than
+definitive evidence of equivalence.
+
+References:
+The reference list is current and relevant, covering small renal mass
+management, explainable machine learning, and covariate balance
+methodology. Confirm that every in-text citation maps to the numbered list
+and that formatting and DOIs are consistent throughout.
+
+Images/tables:
+Table 1 clearly conveys the baseline imbalance and the standardized mean
+differences are informative. Table 2 is comprehensive and the bolding of
+the reference model is helpful. The figure legends are clear and the SHAP
+panels are well explained. Ensure all table legends are self-contained,
+that the positive class designation is restated where needed, and that the
+supplementary tables and figures are included and consistently referenced.
+
+Language quality:
+The writing is clear, precise, and professional, and the scientific
+register is appropriate throughout. No substantial revision is needed. A
+small number of sentences in the discussion are dense and could be split
+for readability.
+
+Statistical results:
+The statistical approach is a genuine strength. Stratified fivefold
+cross-validation, 2000-replicate bootstrap confidence intervals, repeated
+cross-validation to assess overfitting, variance inflation factors for
+multicollinearity, and decision-curve analysis together constitute a
+thorough and transparent framework, and the prespecified rule that the
+lower confidence bound must exceed 0.50 is appropriate. The main concern is
+statistical power for the primary endpoint. With 58 events and an
+events-per-variable ratio near 4.1, the primary analysis is underpowered,
+and this should be stated as a central limitation rather than a passing
+acknowledgment. Confirm that the Declaration of Generative AI, which is
+present in the manuscript, is in the form required by the journal.
