@@ -1,3 +1,5 @@
+DECISION = MAJOR
+
 General impressions: The article evaluates an automated technique for quantifying renal cell carcinoma ablation margins using artificial intelligence segmentation and deformable registration (p. 1, 4). The topic addresses an ongoing clinical need in interventional oncology, offering potential improvements over manual 2D assessments (p. 3, 4).
 
 Title: The title accurately reflects the core methodology, clinical target, and comparative nature of the investigation (p. 1, 2).
