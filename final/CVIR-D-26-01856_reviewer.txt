@@ -1,0 +1,155 @@
+DECISION = MAJOR REVISION
+
+Peer Review: The Endovascular Specialist's Ally: AI-Based Assistance for
+EVAR Planning (CVIR-D-26-01856)
+
+1) General comments:
+
+This manuscript presents an AI-based tool that automates two tasks in EVAR
+planning, stent-graft selection and optimal C-arm angulation. The work
+addresses a clinically relevant problem, and the concept of an end-to-end
+automated pipeline that also respects real-world C-arm mechanical
+constraints is a genuine strength that distinguishes it from existing
+manual planning platforms. The agreement data against two expert surgeons
+are reasonable, and the inclusion of real-world angulation feasibility is a
+worthwhile contribution.
+
+The main weaknesses concern the validation design and the limited reporting
+of methodological detail. The study is retrospective, single-center in
+nature, and uses a modest sample of seventy cases with only two surgeons
+serving as the reference standard. There is no linkage to actual procedural
+or clinical outcomes, so the claim of clinical utility remains largely
+inferential. The segmentation and device-selection algorithms are not
+described in sufficient detail to allow reproduction. Several statistical
+choices need justification, and some conclusions overstate what the data
+support. The paper would benefit from a more cautious framing and a clearer
+separation between what was validated and what is proposed.
+
+2) Detailed comments:
+
+Abstract:
+
+The abstract is clear and well structured. Two issues need attention.
+First, the abstract reports Exact Match figures of 65% and 83%, but Table 1
+reports AI versus Surgeon values of 60% and 65% for Manufacturer 1 and 78%
+and 81% for Manufacturer 2. Clarify which comparison the abstract numbers
+refer to and ensure consistency with the table. Second, the phrase
+expert-level support in the conclusion is stronger than the data justify,
+since high categorical agreement is not the same as demonstrated
+expert-level clinical performance. Soften this claim.
+
+Introduction:
+
+The introduction is not fully available in the provided material, so I
+cannot assess it completely. Based on what is present, ensure that the
+specific knowledge gap is stated explicitly, that the novelty relative to
+the cited automated segmentation and planning tools is clearly articulated,
+and that the study aims and hypotheses are defined before the methods.
+
+Materials and methods:
+
+The methods require substantial expansion. State the study design, setting,
+time period, and ethics approval or waiver explicitly. Describe the patient
+selection process, including inclusion and exclusion criteria and whether
+the seventy cases were consecutive. Report relevant CTA acquisition
+parameters and whether scans came from a single scanner or multiple sources.
+
+The core AI components are underdescribed. The segmentation network
+architecture, training data, training and test split, and whether the
+seventy study cases were independent of any training set must be specified,
+since overlap would invalidate the agreement results. Describe how
+anatomical landmarks were identified and how device codes were mapped to
+the instructions for use of each manufacturer.
+
+The two surgeons functioned as the reference standard. State their
+experience, whether they were blinded to the AI output and to each other,
+and how disagreements were handled. Define Near Match more rigorously, as
+the current definition based on falling near dimensional thresholds is
+somewhat circular and should be tied to explicit numeric criteria.
+
+For the angulation analysis, clarify how the manual reference angles were
+obtained, on what software, and by how many operators. The loss function
+used to enforce C-arm constraints should be presented formally or in a
+supplement so that it can be reproduced.
+
+Results:
+
+Ensure all percentages in the text match Table 1. Fisher exact test was
+used for a three category outcome across comparison pairs, which is
+acceptable, but report the actual test statistics and confidence intervals
+where possible rather than p values alone. For the Bland Altman analysis,
+report mean bias and limits of agreement numerically in the text, not only
+the qualitative statement that differences were within 10 degrees and 20
+degrees. State whether the data met the assumptions of repeated-measures
+ANOVA, since angular data and small samples can violate normality. Clarify
+what the interaction test referred to, as two p values of 0.98 and 0.99 are
+cited in the discussion without a clear description in the results.
+
+Discussion:
+
+The discussion is generally well reasoned and appropriately situates the
+tool against existing software and the TAVI literature. However, it
+overstates clinical impact. The claims that the tool reduces radiation,
+contrast volume, endoleak, reintervention, and mortality are drawn from
+external registry and simulation studies, not from this work. Reframe these
+as potential benefits requiring prospective validation. The reliance on two
+surgeons as ground truth, the retrospective single-center design, and the
+absence of outcome data should be acknowledged explicitly in a dedicated
+limitations paragraph. Comment on failure cases, including any cases where
+segmentation failed or where AI produced a Mismatch, and what the clinical
+consequence would have been.
+
+Conclusion:
+
+The conclusion should be tempered to match the evidence. The tool showed
+good categorical agreement with two surgeons on seventy retrospective
+cases. Statements about reducing inter-operator variability and supporting
+operators across experience levels are plausible but not directly tested,
+since no less experienced operators were evaluated. Rephrase accordingly.
+
+References:
+
+The reference list is extensive and relevant, covering segmentation,
+planning software, and the TAVI angulation literature. Verify that the
+numbered citations in the text align with the final list, and ensure
+consistent formatting, as some entries are missing volume or page details
+and journal name styles vary. Confirm that all software and dataset
+citations include access dates, which most currently do.
+
+Images/tables:
+
+Table 1 is clear, though the discrepancy with the abstract percentages must
+be resolved. Table 2 reporting Bland Altman mean difference and limits of
+agreement is appropriate, but the legend should define all abbreviations
+and sign conventions at first use. The figures depicting the pipeline,
+angulation geometry, fluoroscopic overlays, and boxplots are relevant.
+Ensure every figure is called out in order in the text and that figure
+legends are self-contained. Confirm that patient-identifying information is
+absent from all imaging figures.
+
+Language quality:
+
+The language is generally clear and professional. Minor polishing is needed
+for consistency, for example consistent hyphenation of stent-graft and
+AI-tool versus AI tool, and avoiding informal phrasing such as rough
+estimations. A careful proofreading pass is recommended to standardize
+terminology throughout.
+
+Statistic results (if applicable):
+
+Several points need attention. Justify the choice of Fisher exact test and
+report effect estimates alongside p values. For the repeated-measures
+ANOVA, confirm and state that normality and sphericity assumptions were
+checked, and consider a non-parametric alternative given the small sample
+and angular nature of the data. Report numeric Bland Altman bias and limits
+of agreement in the text. Clarify the meaning and derivation of the two
+interaction p values cited in the discussion. A high p value such as 0.98
+indicates absence of a detected difference, which with n equal to seventy
+and two raters may reflect limited statistical power rather than true
+equivalence, so avoid interpreting non-significance as proof of equivalence
+unless an equivalence test was performed.
+
+Note: One inconsistency I want to flag for the authors is the mismatch
+between the Exact Match percentages in the abstract (65% and 83%) and those
+in Table 1 for the AI versus surgeon comparisons. Please reconcile these
+figures, as this affects a headline result.
