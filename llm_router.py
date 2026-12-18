@@ -1,21 +1,28 @@
 #!/usr/bin/env python3
 """
-llm_router.py — Universal Multi-Provider LLM Router (Gemini -> Mistral 5 -> DeepSeek)
-Zero extra SDK dependencies: uses standard `requests` against official REST endpoints.
+llm_router.py — Universal 3-Provider Free-Tier LLM Router
+(Google AI Studio Gemini -> Groq Free -> OpenRouter Free)
 
-Built-in defaults (override via env vars or GitHub Actions Secrets):
-    GEMINI_API_KEY, MISTRAL_API_KEY, DEEPSEEK_API_KEY
-    LLM_PROVIDER_ORDER       = "gemini,mistral,deepseek"
-    GEMINI_MODEL             = "gemini-3.8-flash"
-    GEMINI_FALLBACK_MODEL    = "gemini-3.5-flash-lite"
-    MISTRAL_MODEL            = "mistral-5-nano"
-    MISTRAL_FALLBACK_MODEL   = "mistral-5-flash"
-    DEEPSEEK_MODEL           = "deepseek-flash"
-    DEEPSEEK_FALLBACK_MODEL  = "deepseek-v4-pro"
+Zero extra SDK dependencies: uses standard `requests` against official REST endpoints.
+No credit card required on any of the 3 providers.
+
+GitHub Secrets / Env Vars:
+    GEMINI_API_KEY       Google AI Studio free tier
+    GROQ_API_KEY         Groq Console free tier (https://api.groq.com/openai/v1/chat/completions)
+    OPENROUTER_API_KEY   OpenRouter free tier (https://openrouter.ai/api/v1/chat/completions)
+
+Optional Overrides (all have active Dec 2026 free-tier defaults):
+    LLM_PROVIDER_ORDER       = "gemini,groq,openrouter"
+    GEMINI_MODEL             = "gemini-3.5-flash-lite"   # replaces deprecated gemini-2.5-flash
+    GEMINI_FALLBACK_MODEL    = "gemini-2.5-flash-lite"   # still active on AI Studio
+    GROQ_MODEL               = "openai/gpt-oss-120b"     # replaces shut-down llama-3.3-70b-versatile
+    GROQ_FALLBACK_MODEL      = "openai/gpt-oss-20b"      # replaces shut-down llama-3.1-8b-instant
+    GROQ_VISION_MODEL        = "qwen/qwen3.6-27b"        # vision + text on Groq
+    OPENROUTER_MODEL         = "openrouter/free"         # official zero-cost router (text + vision)
     LLM_SHADOW_TTL_DAYS      = "3"
     LLM_MAX_TOKENS           = "2048"
 
-Note: Audio/video inputs remain Gemini-only (Mistral 5 Nano/Flash accept text+image only).
+Note: Audio/video inputs remain Gemini-only.
 """
 from __future__ import annotations
 
@@ -32,20 +39,21 @@ except ImportError:
     requests = None
 
 GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
-GEMINI_FALLBACK_MODEL = os.environ.get("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
+GEMINI_FALLBACK_MODEL = os.environ.get("GEMINI_FALLBACK_MODEL", "gemini-2.5-flash-lite")
 
-MISTRAL_URL = "https://api.mistral.ai/v1/chat/completions"
-MISTRAL_MODEL = os.environ.get("MISTRAL_MODEL", "mistral-5-nano")
-MISTRAL_FALLBACK_MODEL = os.environ.get("MISTRAL_FALLBACK_MODEL", "mistral-5-flash")
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
+GROQ_FALLBACK_MODEL = os.environ.get("GROQ_FALLBACK_MODEL", "openai/gpt-oss-20b")
+GROQ_VISION_MODEL = os.environ.get("GROQ_VISION_MODEL", "qwen/qwen3.6-27b")
 
-DEEPSEEK_URL = "https://api.deepseek.com/chat/completions"
-DEEPSEEK_MODEL = os.environ.get("DEEPSEEK_MODEL", "deepseek-flash")
-DEEPSEEK_FALLBACK_MODEL = os.environ.get("DEEPSEEK_FALLBACK_MODEL", "deepseek-v4-pro")
+OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
+OPENROUTER_MODEL = os.environ.get("OPENROUTER_MODEL", "openrouter/free")
+OPENROUTER_FALLBACK_MODEL = os.environ.get("OPENROUTER_FALLBACK_MODEL", "openrouter/free")
 
 LLM_PROVIDER_ORDER = [
     p.strip().lower()
-    for p in os.environ.get("LLM_PROVIDER_ORDER", "gemini,mistral,deepseek").split(",")
+    for p in os.environ.get("LLM_PROVIDER_ORDER", "gemini,groq,openrouter").split(",")
     if p.strip()
 ]
 LLM_SHADOW_TTL_DAYS = int(os.environ.get("LLM_SHADOW_TTL_DAYS", "3"))
@@ -117,10 +125,7 @@ def _call_gemini(
                 time.sleep(1.5)
                 continue
             resp.raise_for_status()
-            data = resp.json()
-            text = (
-                data["candidates"][0]["content"]["parts"][0]["text"]
-            ).strip()
+            text = resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
             if text:
                 _bump(f"gemini:{model}:ok")
                 return text, f"gemini/{model}"
@@ -146,13 +151,15 @@ def _call_openai_compat(
     if requests is None:
         return None, None
 
-    if provider == "mistral":
-        url, key_env, primary, fallback = MISTRAL_URL, "MISTRAL_API_KEY", MISTRAL_MODEL, MISTRAL_FALLBACK_MODEL
-    elif provider == "deepseek":
-        if image_bytes:
-            # Skip DeepSeek for image inputs; Mistral 5 and Gemini handle vision natively.
-            return None, None
-        url, key_env, primary, fallback = DEEPSEEK_URL, "DEEPSEEK_API_KEY", DEEPSEEK_MODEL, DEEPSEEK_FALLBACK_MODEL
+    extra_headers: dict[str, str] = {}
+    if provider == "groq":
+        url, key_env = GROQ_URL, "GROQ_API_KEY"
+        candidates = [GROQ_VISION_MODEL] if image_bytes else [GROQ_MODEL, GROQ_FALLBACK_MODEL]
+    elif provider == "openrouter":
+        url, key_env = OPENROUTER_URL, "OPENROUTER_API_KEY"
+        # Only use openrouter/free or :free models so requests never incur charges.
+        candidates = [OPENROUTER_MODEL, OPENROUTER_FALLBACK_MODEL]
+        extra_headers["X-Title"] = "Free-LLM-Router"
     else:
         return None, None
 
@@ -184,14 +191,15 @@ def _call_openai_compat(
     if json_mode or schema:
         payload["response_format"] = {"type": "json_object"}
 
-    for model in dict.fromkeys([primary, fallback]):
+    for model in dict.fromkeys(candidates):
+        if provider == "openrouter" and model != "openrouter/free" and not model.endswith(":free"):
+            print(f"[LLM_ROUTER][OPENROUTER] Refusing non-free model {model!r}; forcing openrouter/free")
+            model = "openrouter/free"
         payload_m = dict(payload, model=model)
-        if provider == "deepseek" and model == "deepseek-flash":
-            payload_m["reasoning_effort"] = os.environ.get("DEEPSEEK_REASONING_EFFORT", "none")
         try:
             resp = requests.post(
                 url,
-                headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+                headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json", **extra_headers},
                 json=payload_m,
                 timeout=timeout,
             )
@@ -200,10 +208,12 @@ def _call_openai_compat(
                 time.sleep(1.5)
                 continue
             resp.raise_for_status()
-            text = (resp.json()["choices"][0]["message"]["content"] or "").strip()
+            data = resp.json()
+            text = (data["choices"][0]["message"]["content"] or "").strip()
+            actual_model = data.get("model") or model
             if text:
-                _bump(f"{provider}:{model}:ok")
-                return text, f"{provider}/{model}"
+                _bump(f"{provider}:{actual_model}:ok")
+                return text, f"{provider}/{actual_model}"
         except Exception as e:
             _bump(f"{provider}:{model}:err")
             print(f"[LLM_ROUTER][{provider.upper()}] {model} error: {e}")
@@ -225,7 +235,7 @@ def generate_text(
     return_meta: bool = False,
 ) -> Any:
     """
-    Rotate across LLM_PROVIDER_ORDER until one succeeds.
+    Rotate across LLM_PROVIDER_ORDER (default: gemini -> groq -> openrouter) until one succeeds.
     Returns `str | None`, or `(str | None, provider_model | None)` when return_meta=True.
     """
     order = provider_order or LLM_PROVIDER_ORDER
@@ -241,7 +251,7 @@ def generate_text(
                 image_mime=image_mime,
                 max_tokens=max_tokens,
             )
-        elif p in ("mistral", "deepseek"):
+        elif p in ("groq", "openrouter"):
             txt, used = _call_openai_compat(
                 p,
                 prompt,
@@ -270,7 +280,6 @@ def generate_json(
     schema: dict[str, Any] | None = None,
     provider_order: list[str] | None = None,
 ) -> tuple[dict[str, Any] | list[Any] | None, str | None]:
-    """Convenience helper returning (parsed_json_or_none, provider_model_used)."""
     raw, used = generate_text(
         prompt,
         json_mode=True,
@@ -292,17 +301,15 @@ def generate_json(
 
 
 def _selftest() -> None:
-    assert "gemini" in LLM_PROVIDER_ORDER or "mistral" in LLM_PROVIDER_ORDER or "deepseek" in LLM_PROVIDER_ORDER
     assert _strip_json_fences('```json\n{"ok": true}\n```') == '{"ok": true}'
-    assert MISTRAL_MODEL == "mistral-5-nano" or os.environ.get("MISTRAL_MODEL")
-    assert DEEPSEEK_MODEL == "deepseek-flash" or os.environ.get("DEEPSEEK_MODEL")
-    assert DEEPSEEK_MODEL not in ("deepseek-chat", "deepseek-reasoner")
-    assert GEMINI_MODEL not in ("gemini-2.5-flash", "gemini-2.0-flash")
+    assert set(LLM_PROVIDER_ORDER).issubset({"gemini", "groq", "openrouter"})
+    assert OPENROUTER_MODEL == "openrouter/free" or OPENROUTER_MODEL.endswith(":free")
+    assert GROQ_MODEL not in ("llama-3.3-70b-versatile", "llama-3.1-8b-instant")
     print("[LLM_ROUTER] selftest PASSED:", {
         "order": LLM_PROVIDER_ORDER,
         "gemini": [GEMINI_MODEL, GEMINI_FALLBACK_MODEL],
-        "mistral": [MISTRAL_MODEL, MISTRAL_FALLBACK_MODEL],
-        "deepseek": [DEEPSEEK_MODEL, DEEPSEEK_FALLBACK_MODEL],
+        "groq": [GROQ_MODEL, GROQ_FALLBACK_MODEL, GROQ_VISION_MODEL],
+        "openrouter": [OPENROUTER_MODEL],
         "shadow_ttl_days": LLM_SHADOW_TTL_DAYS,
     })
 

@@ -1,22 +1,20 @@
-# Shared GitHub Actions `env:` block for ALL repositories (Trading Bots, IDEAS, DRAFT)
-# Paste under `jobs.<job>.env:` (or step `env:`) — all non-secret values are already
-# built-in defaults inside llm_router.py, *_multi_llm.py, and *_llm_arena.py.
+# Shared GitHub Actions `env:` block — 3 FREE API PROVIDERS (No Credit Card)
+# All non-secret values are already built-in defaults in llm_router.py, *_multi_llm.py, and *_llm_arena.py.
 
 env:
-  # --- API keys (store in GitHub Repo / Org Secrets) ---
-  GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-  MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
-  DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+  # --- Free-tier API keys (store in GitHub Repo / Org Secrets) ---
+  GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}          # Google AI Studio (free tier)
+  GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}              # Groq Console (free tier)
+  OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}  # OpenRouter Keys (free tier)
 
-  # --- Provider rotation order & active model IDs (Dec 2026) ---
-  LLM_PROVIDER_ORDER: "gemini,mistral,deepseek"
-  GEMINI_MODEL: "gemini-3.8-flash"
-  GEMINI_FALLBACK_MODEL: "gemini-3.5-flash-lite"
-  MISTRAL_MODEL: "mistral-5-nano"
-  MISTRAL_FALLBACK_MODEL: "mistral-5-flash"
-  DEEPSEEK_MODEL: "deepseek-flash"
-  DEEPSEEK_FALLBACK_MODEL: "deepseek-v4-pro"
-  DEEPSEEK_REASONING_EFFORT: "none"
+  # --- Provider rotation order & active free-tier model IDs (Dec 2026) ---
+  LLM_PROVIDER_ORDER: "gemini,groq,openrouter"
+  GEMINI_MODEL: "gemini-3.5-flash-lite"      # replacement for deprecated gemini-2.5-flash
+  GEMINI_FALLBACK_MODEL: "gemini-2.5-flash-lite"
+  GROQ_MODEL: "openai/gpt-oss-120b"          # replacement for shut-down llama-3.3-70b-versatile
+  GROQ_FALLBACK_MODEL: "openai/gpt-oss-20b"  # replacement for shut-down llama-3.1-8b-instant
+  GROQ_VISION_MODEL: "qwen/qwen3.6-27b"      # vision + text on Groq
+  OPENROUTER_MODEL: "openrouter/free"        # zero-cost auto router (:free models only)
 
   # --- Polymarket Shadow Arena caching ---
   LLM_SHADOW_TTL_DAYS: "3"
