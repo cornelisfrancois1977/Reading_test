@@ -3,6 +3,9 @@
 llm_router.py — Universal 3-Provider Free-Tier LLM Router
 (Google AI Studio Gemini -> Groq Free -> OpenRouter Free)
 
+Each provider walks strictly from MOST ADVANCED -> LEAST ADVANCED active
+free-tier models (Dec 2026), falling back immediately on quota/rate/server/404 errors.
+
 Zero extra SDK dependencies: uses standard `requests` against official REST endpoints.
 No credit card required on any of the 3 providers.
 
@@ -11,16 +14,14 @@ GitHub Secrets / Env Vars:
     GROQ_API_KEY         Groq Console free tier (https://api.groq.com/openai/v1/chat/completions)
     OPENROUTER_API_KEY   OpenRouter free tier (https://openrouter.ai/api/v1/chat/completions)
 
-Optional Overrides (all have active Dec 2026 free-tier defaults):
-    LLM_PROVIDER_ORDER       = "gemini,groq,openrouter"
-    GEMINI_MODEL             = "gemini-3.5-flash-lite"   # replaces deprecated gemini-2.5-flash
-    GEMINI_FALLBACK_MODEL    = "gemini-2.5-flash-lite"   # still active on AI Studio
-    GROQ_MODEL               = "openai/gpt-oss-120b"     # replaces shut-down llama-3.3-70b-versatile
-    GROQ_FALLBACK_MODEL      = "openai/gpt-oss-20b"      # replaces shut-down llama-3.1-8b-instant
-    GROQ_VISION_MODEL        = "qwen/qwen3.6-27b"        # vision + text on Groq
-    OPENROUTER_MODEL         = "openrouter/free"         # official zero-cost router (text + vision)
-    LLM_SHADOW_TTL_DAYS      = "3"
-    LLM_MAX_TOKENS           = "2048"
+Optional Overrides (comma-separated, most advanced -> least advanced):
+    LLM_PROVIDER_ORDER = "gemini,groq,openrouter"
+    GEMINI_MODELS      = "gemini-4-hydrogen,gemini-3.8-flash,gemini-3.6-flash,gemini-3-flash-preview,gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash-lite"
+    GROQ_MODELS        = "openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b"
+    GROQ_VISION_MODEL  = "qwen/qwen3.8-27b"
+    OPENROUTER_MODELS  = "z-ai/glm-5.3:free,nvidia/nemotron-3-ultra-550b-a55b:free,nvidia/nemotron-3.5-super-vl:free,google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free,nvidia/nemotron-3.5-lightning:free,openrouter/free"
+    LLM_SHADOW_TTL_DAYS = "3"
+    LLM_MAX_TOKENS      = "2048"
 
 Note: Audio/video inputs remain Gemini-only.
 """
@@ -38,18 +39,68 @@ try:
 except ImportError:
     requests = None
 
+DEFAULT_GEMINI_MODELS = [
+    "gemini-4-hydrogen",
+    "gemini-3.8-flash",
+    "gemini-3.6-flash",
+    "gemini-3-flash-preview",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-2.5-flash-lite",
+]
+DEFAULT_GROQ_MODELS = [
+    "openai/gpt-oss-120b",
+    "qwen/qwen3.8-27b",
+    "openai/gpt-oss-20b",
+]
+DEFAULT_GROQ_VISION_MODELS = [
+    "qwen/qwen3.8-27b",
+]
+DEFAULT_OPENROUTER_MODELS = [
+    "z-ai/glm-5.3:free",
+    "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "nvidia/nemotron-3.5-super-vl:free",
+    "google/gemma-4-31b-it:free",
+    "google/gemma-4-26b-a4b-it:free",
+    "nvidia/nemotron-3.5-lightning:free",
+    "openrouter/free",
+]
+DEFAULT_OPENROUTER_VISION_MODELS = [
+    "nvidia/nemotron-3.5-super-vl:free",
+    "google/gemma-4-31b-it:free",
+    "google/gemma-4-26b-a4b-it:free",
+    "openrouter/free",
+]
+
+
+def _parse_models(env_list: str, defaults: list[str], legacy_keys: tuple[str, ...] = ()) -> list[str]:
+    raw = os.environ.get(env_list, "").strip()
+    if raw:
+        return list(dict.fromkeys(m.strip() for m in raw.split(",") if m.strip()))
+    items: list[str] = []
+    for k in legacy_keys:
+        v = os.environ.get(k, "").strip()
+        if v:
+            items.append(v)
+    items.extend(defaults)
+    return list(dict.fromkeys(items))
+
+
 GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
-GEMINI_FALLBACK_MODEL = os.environ.get("GEMINI_FALLBACK_MODEL", "gemini-2.5-flash-lite")
+GEMINI_MODELS = _parse_models("GEMINI_MODELS", DEFAULT_GEMINI_MODELS, ("GEMINI_MODEL", "GEMINI_FALLBACK_MODEL"))
+GEMINI_MODEL = GEMINI_MODELS[0]
+GEMINI_FALLBACK_MODEL = GEMINI_MODELS[-1]
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
-GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
-GROQ_FALLBACK_MODEL = os.environ.get("GROQ_FALLBACK_MODEL", "openai/gpt-oss-20b")
-GROQ_VISION_MODEL = os.environ.get("GROQ_VISION_MODEL", "qwen/qwen3.6-27b")
+GROQ_MODELS = _parse_models("GROQ_MODELS", DEFAULT_GROQ_MODELS, ("GROQ_MODEL", "GROQ_FALLBACK_MODEL"))
+GROQ_MODEL = GROQ_MODELS[0]
+GROQ_FALLBACK_MODEL = GROQ_MODELS[-1]
+GROQ_VISION_MODEL = os.environ.get("GROQ_VISION_MODEL", DEFAULT_GROQ_VISION_MODELS[0])
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
-OPENROUTER_MODEL = os.environ.get("OPENROUTER_MODEL", "openrouter/free")
-OPENROUTER_FALLBACK_MODEL = os.environ.get("OPENROUTER_FALLBACK_MODEL", "openrouter/free")
+OPENROUTER_MODELS = _parse_models("OPENROUTER_MODELS", DEFAULT_OPENROUTER_MODELS, ("OPENROUTER_MODEL", "OPENROUTER_FALLBACK_MODEL"))
+OPENROUTER_MODEL = OPENROUTER_MODELS[0]
+OPENROUTER_FALLBACK_MODEL = OPENROUTER_MODELS[-1]
 
 LLM_PROVIDER_ORDER = [
     p.strip().lower()
@@ -112,7 +163,7 @@ def _call_gemini(
     if json_mode:
         gen_cfg["responseMimeType"] = "application/json"
 
-    for model in dict.fromkeys([GEMINI_MODEL, GEMINI_FALLBACK_MODEL]):
+    for model in GEMINI_MODELS:
         try:
             resp = requests.post(
                 f"{GEMINI_BASE}/{model}:generateContent",
@@ -120,9 +171,12 @@ def _call_gemini(
                 json={"contents": [{"parts": parts}], "generationConfig": gen_cfg},
                 timeout=timeout,
             )
+            if resp.status_code == 404:
+                _bump(f"gemini:{model}:not_found")
+                continue
             if resp.status_code in _RETRYABLE:
                 _bump(f"gemini:{model}:retryable_{resp.status_code}")
-                time.sleep(1.5)
+                time.sleep(1.0)
                 continue
             resp.raise_for_status()
             text = resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
@@ -154,11 +208,11 @@ def _call_openai_compat(
     extra_headers: dict[str, str] = {}
     if provider == "groq":
         url, key_env = GROQ_URL, "GROQ_API_KEY"
-        candidates = [GROQ_VISION_MODEL] if image_bytes else [GROQ_MODEL, GROQ_FALLBACK_MODEL]
+        candidates = [GROQ_VISION_MODEL] if image_bytes else GROQ_MODELS
     elif provider == "openrouter":
         url, key_env = OPENROUTER_URL, "OPENROUTER_API_KEY"
-        # Only use openrouter/free or :free models so requests never incur charges.
-        candidates = [OPENROUTER_MODEL, OPENROUTER_FALLBACK_MODEL]
+        # Strictly free-only (:free or openrouter/free) so requests never incur charges.
+        candidates = DEFAULT_OPENROUTER_VISION_MODELS if image_bytes else OPENROUTER_MODELS
         extra_headers["X-Title"] = "Free-LLM-Router"
     else:
         return None, None
@@ -203,9 +257,12 @@ def _call_openai_compat(
                 json=payload_m,
                 timeout=timeout,
             )
+            if resp.status_code == 404:
+                _bump(f"{provider}:{model}:not_found")
+                continue
             if resp.status_code in _RETRYABLE:
                 _bump(f"{provider}:{model}:retryable_{resp.status_code}")
-                time.sleep(1.5)
+                time.sleep(1.0)
                 continue
             resp.raise_for_status()
             data = resp.json()
@@ -235,8 +292,8 @@ def generate_text(
     return_meta: bool = False,
 ) -> Any:
     """
-    Rotate across LLM_PROVIDER_ORDER (default: gemini -> groq -> openrouter) until one succeeds.
-    Returns `str | None`, or `(str | None, provider_model | None)` when return_meta=True.
+    Rotate across LLM_PROVIDER_ORDER (default: gemini -> groq -> openrouter),
+    trying each provider's models from MOST ADVANCED -> LEAST ADVANCED.
     """
     order = provider_order or LLM_PROVIDER_ORDER
     for prov in order:
@@ -303,13 +360,14 @@ def generate_json(
 def _selftest() -> None:
     assert _strip_json_fences('```json\n{"ok": true}\n```') == '{"ok": true}'
     assert set(LLM_PROVIDER_ORDER).issubset({"gemini", "groq", "openrouter"})
-    assert OPENROUTER_MODEL == "openrouter/free" or OPENROUTER_MODEL.endswith(":free")
-    assert GROQ_MODEL not in ("llama-3.3-70b-versatile", "llama-3.1-8b-instant")
+    assert all(m == "openrouter/free" or m.endswith(":free") for m in OPENROUTER_MODELS)
+    assert GEMINI_MODELS[0] == "gemini-4-hydrogen"
+    assert "llama-3.3-70b-versatile" not in GROQ_MODELS
     print("[LLM_ROUTER] selftest PASSED:", {
         "order": LLM_PROVIDER_ORDER,
-        "gemini": [GEMINI_MODEL, GEMINI_FALLBACK_MODEL],
-        "groq": [GROQ_MODEL, GROQ_FALLBACK_MODEL, GROQ_VISION_MODEL],
-        "openrouter": [OPENROUTER_MODEL],
+        "gemini": GEMINI_MODELS,
+        "groq": GROQ_MODELS,
+        "openrouter": OPENROUTER_MODELS,
         "shadow_ttl_days": LLM_SHADOW_TTL_DAYS,
     })
 

@@ -1,23 +1,22 @@
-# Shared GitHub Actions `env:` block — 3 FREE API PROVIDERS (No Credit Card)
-# All non-secret values are already built-in defaults in llm_router.py, *_multi_llm.py, and *_llm_arena.py.
+# Shared GitHub Actions env snippet — 3 FREE-TIER APIs ONLY (no credit card)
+# Ranked strictly from MOST ADVANCED -> LEAST ADVANCED per provider (Dec 2026)
+# Add these 3 encrypted secrets in Settings -> Secrets and variables -> Actions:
+#   GEMINI_API_KEY       Google AI Studio free tier
+#   GROQ_API_KEY         Groq Console free tier
+#   OPENROUTER_API_KEY   OpenRouter free tier
 
 env:
-  # --- Free-tier API keys (store in GitHub Repo / Org Secrets) ---
-  GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}          # Google AI Studio (free tier)
-  GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}              # Groq Console (free tier)
-  OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}  # OpenRouter Keys (free tier)
+  GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+  GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+  OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
 
-  # --- Provider rotation order & active free-tier model IDs (Dec 2026) ---
   LLM_PROVIDER_ORDER: "gemini,groq,openrouter"
-  GEMINI_MODEL: "gemini-3.5-flash-lite"      # replacement for deprecated gemini-2.5-flash
-  GEMINI_FALLBACK_MODEL: "gemini-2.5-flash-lite"
-  GROQ_MODEL: "openai/gpt-oss-120b"          # replacement for shut-down llama-3.3-70b-versatile
-  GROQ_FALLBACK_MODEL: "openai/gpt-oss-20b"  # replacement for shut-down llama-3.1-8b-instant
-  GROQ_VISION_MODEL: "qwen/qwen3.6-27b"      # vision + text on Groq
-  OPENROUTER_MODEL: "openrouter/free"        # zero-cost auto router (:free models only)
-
-  # --- Polymarket Shadow Arena caching ---
+  GEMINI_MODELS: "gemini-4-hydrogen,gemini-3.8-flash,gemini-3.6-flash,gemini-3-flash-preview,gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash-lite"
+  GROQ_MODELS: "openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b"
+  GROQ_VISION_MODEL: "qwen/qwen3.8-27b"
+  OPENROUTER_MODELS: "z-ai/glm-5.3:free,nvidia/nemotron-3-ultra-550b-a55b:free,nvidia/nemotron-3.5-super-vl:free,google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free,nvidia/nemotron-3.5-lightning:free,openrouter/free"
   LLM_SHADOW_TTL_DAYS: "3"
 
-  # --- Required Git commit identity for cloud-only GitHub Actions ---
-  # git config user.email "328832473+cornelisfrancois1977@users.noreply.github.com"
+# Recommended git commit identity for bot commits (avoids GH007 email privacy block):
+#   git config user.name "cornelisfrancois1977"
+#   git config user.email "328832473+cornelisfrancois1977@users.noreply.github.com"
