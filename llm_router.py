@@ -217,7 +217,7 @@ def _discover_future_free_models() -> list[tuple[str, str]]:
     qkey = _provider_key("groq")
     if qkey:
         try:
-            r = requests.get(GROQ_MODELS_URL, headers={"Authorization": f"Bearer {qkey}"}, timeout=5)
+            r = requests.get(GROQ_MODELS_URL, headers={"Authorization": f"Bearer {qkey}", "User-Agent": "Mozilla/5.0 (compatible; llm-router/1.0)"}, timeout=5)
             if r.ok:
                 for item in r.json().get("data", []):
                     mid = (item.get("id") or "").strip()
@@ -421,7 +421,7 @@ def _call_one_openai_compat(
     try:
         resp = requests.post(
             url,
-            headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json", **extra_headers},
+            headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json", "User-Agent": "Mozilla/5.0 (compatible; llm-router/1.0)", **extra_headers},
             json=payload,
             timeout=timeout,
         )
