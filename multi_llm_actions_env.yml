@@ -1,19 +1,19 @@
 # Shared GitHub Actions env snippet — 3 FREE-TIER APIs ONLY (no credit card)
-# Cross-provider zero-wait routing (Gemini + Groq + OpenRouter Free, Dec 2026)
-#   - task="reasoning" (default for reflection/audit/strategy/patching): MOST ADVANCED -> LEAST ADVANCED across all 3 companies
-#   - task="basic" (repetitive/extraction/formatting): LEAST ADVANCED -> MOST ADVANCED across all 3 companies
-#   - Zero sleep/wait between failed models; instant in-process cooldown cache
+# Cross-provider zero-wait routing + auto-discovery of future free models
+#   - Gemini baseline starts at 3.5+ (no 2.5, no 3.0 preview, no 3.1)
+#   - task="reasoning" (default): MOST ADVANCED -> LEAST ADVANCED across all 3 companies
+#   - task="basic": LEAST ADVANCED -> MOST ADVANCED across all 3 companies
+#   - LLM_AUTO_DISCOVER=1: automatically prepends newly released free models (no code edit needed)
 #
-# Add these 3 encrypted secrets in Settings -> Secrets and variables -> Actions:
-#   GEMINI_API_KEY       Google AI Studio free tier
-#   GROQ_API_KEY         Groq Console free tier
-#   OPENROUTER_API_KEY   OpenRouter free tier
+# Optional GitHub Variables to force-add brand-new models ahead of everything else:
+#   GEMINI_EXTRA_MODELS, GROQ_EXTRA_MODELS, OPENROUTER_EXTRA_MODELS
 
 env:
   GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
   GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
   OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
   LLM_DEFAULT_TASK: "reasoning"
+  LLM_AUTO_DISCOVER: "1"
   LLM_SHADOW_TTL_DAYS: "3"
 
 # Recommended git commit identity for bot commits (avoids GH007 email privacy block):

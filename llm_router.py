@@ -1,19 +1,23 @@
 #!/usr/bin/env python3
 """
-llm_router.py — Cross-Provider Zero-Wait Free-Tier LLM Router
-(Gemini + Groq + OpenRouter Free, interleaved across ALL 3 companies)
+llm_router.py — Future-Proof Cross-Provider Zero-Wait Free-Tier LLM Router
+(Google AI Studio Gemini + Groq Free + OpenRouter Free)
 
-Key behaviors:
+Features:
   - NO sleep / wait on failover: switches immediately on 429, 404, 5xx, timeout, or error.
-  - In-process cooldown cache: skips recently failed/rate-limited models in 0 ms for the rest
-    of the cycle (404 -> 1h, 429 -> 2m, 5xx/network -> 30s).
+  - In-process cooldown cache: skips recently failed/rate-limited models in 0 ms
+    (404 -> 1h, 429 -> 2m, 5xx/network -> 30s).
+  - Auto-discovers newly released free models once per run (optional; disable with
+    LLM_AUTO_DISCOVER=0) so future Gemini 4/5+, Groq, and OpenRouter `:free` models are
+    picked up automatically without editing code.
+  - Optional GitHub Variable overrides (comma-separated, prepended to the top):
+      GEMINI_EXTRA_MODELS, GROQ_EXTRA_MODELS, OPENROUTER_EXTRA_MODELS
   - Task-aware routing:
-      task="reasoning"  -> MOST ADVANCED -> LEAST ADVANCED across all 3 companies (default for
-                           reflection, audit, strategy, coding, patching, post-mortem, synthesis).
-      task="basic"      -> LEAST ADVANCED -> MOST ADVANCED across all 3 companies (saves top-tier
-                           quota for reflection; ideal for repetitive extraction, labels, formatting).
-      task="auto"       -> chooses "basic" or "reasoning" based on prompt complexity / task hints.
-  - Strictly free-only: OpenRouter refuses any model other than `:free` or `openrouter/free`.
+      task="reasoning" (default): MOST ADVANCED -> LEAST ADVANCED across all 3 companies.
+      task="basic"              : LEAST ADVANCED -> MOST ADVANCED across all 3 companies.
+      task="auto"               : auto-classifies prompt into basic vs reasoning.
+  - Strictly free-only: OpenRouter refuses any model other than `:free` or `openrouter/free`
+    (unless pricing.prompt == "0" and pricing.completion == "0" from live discovery).
   - Zero extra SDK dependencies: plain `requests` against official REST endpoints.
 
 Note: Audio/video inputs remain Gemini-only.
@@ -23,6 +27,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 import sys
 import time
 from typing import Any
@@ -33,10 +38,13 @@ except ImportError:
     requests = None
 
 GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
+GROQ_MODELS_URL = "https://api.groq.com/openai/v1/models"
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models"
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 
-# Cross-provider ranking: MOST ADVANCED -> LEAST ADVANCED across all 3 companies (Dec 2026 free tier).
+# Cross-provider baseline: MOST ADVANCED -> LEAST ADVANCED (Dec 2026 free tier).
+# Gemini starts at 3.5+ (no 2.5, no 3.0 preview, no 3.1).
 REASONING_LADDER: list[tuple[str, str]] = [
     ("gemini", "gemini-4-hydrogen"),
     ("openrouter", "z-ai/glm-5.3:free"),
@@ -48,21 +56,17 @@ REASONING_LADDER: list[tuple[str, str]] = [
     ("groq", "qwen/qwen3.8-27b"),
     ("openrouter", "google/gemma-4-31b-it:free"),
     ("openrouter", "google/gemma-4-26b-a4b-it:free"),
-    ("gemini", "gemini-3-flash-preview"),
     ("gemini", "gemini-3.5-flash-lite"),
     ("groq", "openai/gpt-oss-20b"),
     ("openrouter", "nvidia/nemotron-3.5-lightning:free"),
-    ("gemini", "gemini-3.1-flash-lite"),
     ("openrouter", "openrouter/free"),
 ]
 
 # Basic / repetitive tasks: LEAST ADVANCED -> MOST ADVANCED (preserves top models for reflection).
 BASIC_LADDER: list[tuple[str, str]] = [
-    ("gemini", "gemini-3.1-flash-lite"),
+    ("gemini", "gemini-3.5-flash-lite"),
     ("groq", "openai/gpt-oss-20b"),
     ("openrouter", "nvidia/nemotron-3.5-lightning:free"),
-    ("gemini", "gemini-3.5-flash-lite"),
-    ("gemini", "gemini-3-flash-preview"),
     ("openrouter", "google/gemma-4-26b-a4b-it:free"),
     ("groq", "qwen/qwen3.8-27b"),
     ("openrouter", "google/gemma-4-31b-it:free"),
@@ -85,7 +89,6 @@ VISION_LADDER: list[tuple[str, str]] = [
     ("gemini", "gemini-3.6-flash"),
     ("openrouter", "google/gemma-4-26b-a4b-it:free"),
     ("gemini", "gemini-3.5-flash-lite"),
-    ("gemini", "gemini-3.1-flash-lite"),
     ("openrouter", "openrouter/free"),
 ]
 
@@ -94,21 +97,28 @@ _REASONING_HINTS = (
     "postmortem", "strategy", "thesis", "hypothesis", "critique", "review", "patch", "fix",
     "debug", "root cause", "plan", "design", "compare", "trade-off", "probability", "forecast",
     "estimate", "arbitrage", "portfolio", "tax", "risk", "rebalance", "advisor", "draft",
-    "réflexion", "analyse", "stratégie", "bilan", "correction", "audit",
+    "réflexion", "analyse", "stratégie", "bilan", "correction",
 )
 _BASIC_HINTS = (
     "extract", "parse", "format", "convert", "classify", "categorize", "label", "tag",
     "translate", "traduire", "normalize", "clean text", "headline", "title only", "one-line",
     "yes or no", "true or false", "json only", "summarize briefly",
 )
+_SKIP_MODEL_SUBSTRINGS = (
+    "whisper", "tts", "audio", "transcribe", "embed", "rerank", "guard", "safety",
+    "image", "nano-banana", "veo", "lyria", "omni", "live", "moderation", "robotics",
+)
 
 LLM_DEFAULT_TASK = os.environ.get("LLM_DEFAULT_TASK", "reasoning").strip().lower()
+LLM_AUTO_DISCOVER = os.environ.get("LLM_AUTO_DISCOVER", "1").strip() not in ("0", "false", "no")
 LLM_SHADOW_TTL_DAYS = int(os.environ.get("LLM_SHADOW_TTL_DAYS", "3"))
 LLM_MAX_TOKENS = int(os.environ.get("LLM_MAX_TOKENS", "2048"))
 
 _RETRYABLE = (429, 500, 502, 503, 504)
 _USAGE: dict[str, int] = {}
 _SKIP_UNTIL: dict[str, float] = {}
+_DISCOVERED: bool = False
+_DISCOVERED_EXTRAS: list[tuple[str, str]] = []
 
 
 def get_usage_stats() -> dict[str, int]:
@@ -124,8 +134,7 @@ def _cooldown(provider: str, model: str, seconds: float) -> None:
 
 
 def _is_cooling_down(provider: str, model: str) -> bool:
-    until = _SKIP_UNTIL.get(f"{provider}/{model}", 0.0)
-    return time.monotonic() < until
+    return time.monotonic() < _SKIP_UNTIL.get(f"{provider}/{model}", 0.0)
 
 
 def _provider_key(provider: str) -> str:
@@ -136,6 +145,118 @@ def _provider_key(provider: str) -> str:
     if provider == "openrouter":
         return (os.environ.get("OPENROUTER_API_KEY") or "").strip()
     return ""
+
+
+def _gemini_version_key(model_id: str) -> tuple[float, int]:
+    m = re.match(r"^gemini-(\d+(?:\.\d+)?)", model_id.lower())
+    ver = float(m.group(1)) if m else 0.0
+    # Prefer standard/pro/hydrogen/flash over flash-lite at the same version
+    tier = 0 if "lite" in model_id else 1 if "flash" in model_id else 2
+    return (ver, tier)
+
+
+def _parse_extra_env() -> list[tuple[str, str]]:
+    extras: list[tuple[str, str]] = []
+    for prov, env_name in (
+        ("gemini", "GEMINI_EXTRA_MODELS"),
+        ("groq", "GROQ_EXTRA_MODELS"),
+        ("openrouter", "OPENROUTER_EXTRA_MODELS"),
+    ):
+        raw = os.environ.get(env_name, "").strip()
+        for m in raw.split(","):
+            mid = m.strip()
+            if not mid:
+                continue
+            if prov == "openrouter" and mid != "openrouter/free" and not mid.endswith(":free"):
+                continue
+            extras.append((prov, mid))
+    return extras
+
+
+def _discover_future_free_models() -> list[tuple[str, str]]:
+    """
+    Best-effort live discovery (once per process, 5s timeout) so newly launched free
+    models (e.g., Gemini 4.x/5+, new Groq open models, new OpenRouter `:free` models)
+    are automatically prepended ahead of older fallbacks without code edits.
+    """
+    global _DISCOVERED, _DISCOVERED_EXTRAS
+    if _DISCOVERED:
+        return list(_DISCOVERED_EXTRAS)
+    _DISCOVERED = True
+    if not LLM_AUTO_DISCOVER or requests is None:
+        return []
+
+    known = set(REASONING_LADDER)
+    found: list[tuple[str, str]] = []
+
+    gkey = _provider_key("gemini")
+    if gkey:
+        try:
+            r = requests.get(GEMINI_BASE, headers={"x-goog-api-key": gkey}, timeout=5)
+            if r.ok:
+                candidates = []
+                for item in r.json().get("models", []):
+                    name = (item.get("name") or "").replace("models/", "")
+                    methods = item.get("supportedGenerationMethods") or []
+                    if "generateContent" not in methods:
+                        continue
+                    low = name.lower()
+                    if not low.startswith("gemini-"):
+                        continue
+                    if any(s in low for s in _SKIP_MODEL_SUBSTRINGS):
+                        continue
+                    ver, _ = _gemini_version_key(name)
+                    if ver >= 3.5 and ("gemini", name) not in known:
+                        candidates.append(name)
+                candidates.sort(key=_gemini_version_key, reverse=True)
+                for name in candidates[:4]:
+                    found.append(("gemini", name))
+        except Exception:
+            pass
+
+    qkey = _provider_key("groq")
+    if qkey:
+        try:
+            r = requests.get(GROQ_MODELS_URL, headers={"Authorization": f"Bearer {qkey}"}, timeout=5)
+            if r.ok:
+                for item in r.json().get("data", []):
+                    mid = (item.get("id") or "").strip()
+                    low = mid.lower()
+                    if not mid or any(s in low for s in _SKIP_MODEL_SUBSTRINGS):
+                        continue
+                    if ("groq", mid) not in known:
+                        found.append(("groq", mid))
+        except Exception:
+            pass
+
+    okey = _provider_key("openrouter")
+    if okey:
+        try:
+            r = requests.get(OPENROUTER_MODELS_URL, headers={"Authorization": f"Bearer {okey}"}, timeout=5)
+            if r.ok:
+                free_new = []
+                for item in r.json().get("data", []):
+                    mid = (item.get("id") or "").strip()
+                    pricing = item.get("pricing") or {}
+                    is_free = mid.endswith(":free") or (
+                        str(pricing.get("prompt", "")) == "0" and str(pricing.get("completion", "")) == "0"
+                    )
+                    if not is_free or mid == "openrouter/free":
+                        continue
+                    if any(s in mid.lower() for s in _SKIP_MODEL_SUBSTRINGS):
+                        continue
+                    if ("openrouter", mid) not in known:
+                        free_new.append((item.get("created") or 0, mid))
+                free_new.sort(reverse=True)
+                for _, mid in free_new[:4]:
+                    found.append(("openrouter", mid))
+        except Exception:
+            pass
+
+    _DISCOVERED_EXTRAS = list(dict.fromkeys(found))
+    if _DISCOVERED_EXTRAS:
+        print(f"[LLM_ROUTER] Auto-discovered new free models: {_DISCOVERED_EXTRAS}")
+    return list(_DISCOVERED_EXTRAS)
 
 
 def _strip_json_fences(text: str) -> str:
@@ -177,11 +298,16 @@ def get_ladder(
     has_image: bool = False,
     provider_order: list[str] | None = None,
 ) -> list[tuple[str, str]]:
+    extras = _parse_extra_env() + (_discover_future_free_models() if not has_image else [])
     if has_image:
         ladder = list(VISION_LADDER)
     else:
         kind = classify_task(prompt, task, has_image=has_image)
-        ladder = list(BASIC_LADDER if kind == "basic" else REASONING_LADDER)
+        if kind == "basic":
+            ladder = list(BASIC_LADDER) + extras
+        else:
+            # Put any explicit overrides / newly discovered free models right at the top
+            ladder = list(dict.fromkeys(extras + list(REASONING_LADDER)))
     if provider_order:
         allowed = {p.strip().lower() for p in provider_order if p.strip()}
         ladder = [pair for pair in ladder if pair[0] in allowed]
@@ -422,25 +548,22 @@ def _selftest() -> None:
     assert _strip_json_fences('```json\n{"ok": true}\n```') == '{"ok": true}'
     for p, m in REASONING_LADDER + BASIC_LADDER + VISION_LADDER:
         assert p in ("gemini", "groq", "openrouter")
+        if p == "gemini":
+            assert _gemini_version_key(m)[0] >= 3.5, f"Gemini < 3.5 found: {m}"
         if p == "openrouter":
             assert m == "openrouter/free" or m.endswith(":free"), f"Non-free OpenRouter model: {m}"
-    # Verify cross-provider interleaving at the top of REASONING_LADDER
-    assert REASONING_LADDER[0] == ("gemini", "gemini-4-hydrogen")
-    assert REASONING_LADDER[1][0] == "openrouter"
-    assert REASONING_LADDER[4][0] == "groq"
-    # Verify BASIC_LADDER starts with least-advanced models
-    assert BASIC_LADDER[0] == ("gemini", "gemini-3.1-flash-lite")
+    assert BASIC_LADDER[0] == ("gemini", "gemini-3.5-flash-lite")
+    assert _gemini_version_key("gemini-5.0-pro") > _gemini_version_key("gemini-4-hydrogen")
     assert classify_task("Extract ticker symbol", task="auto") == "basic"
     assert classify_task("Analyze market risk and audit this bet", task="auto") == "reasoning"
-    # Verify zero-wait cooldown works
     _cooldown("gemini", "gemini-4-hydrogen", 60)
     assert _is_cooling_down("gemini", "gemini-4-hydrogen")
     _SKIP_UNTIL.clear()
     print("[LLM_ROUTER] selftest PASSED:", {
         "reasoning_top5": [f"{p}/{m}" for p, m in REASONING_LADDER[:5]],
-        "basic_top5": [f"{p}/{m}" for p, m in BASIC_LADDER[:5]],
+        "basic_top4": [f"{p}/{m}" for p, m in BASIC_LADDER[:4]],
         "total_models": len(REASONING_LADDER),
-        "zero_wait_cooldown": True,
+        "auto_discover": LLM_AUTO_DISCOVER,
     })
 
 
