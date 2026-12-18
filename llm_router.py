@@ -53,13 +53,11 @@ REASONING_LADDER: list[tuple[str, str]] = [
     ("groq", "openai/gpt-oss-20b"),
     ("openrouter", "nvidia/nemotron-3.5-lightning:free"),
     ("gemini", "gemini-3.1-flash-lite"),
-    ("gemini", "gemini-2.5-flash-lite"),
     ("openrouter", "openrouter/free"),
 ]
 
 # Basic / repetitive tasks: LEAST ADVANCED -> MOST ADVANCED (preserves top models for reflection).
 BASIC_LADDER: list[tuple[str, str]] = [
-    ("gemini", "gemini-2.5-flash-lite"),
     ("gemini", "gemini-3.1-flash-lite"),
     ("groq", "openai/gpt-oss-20b"),
     ("openrouter", "nvidia/nemotron-3.5-lightning:free"),
@@ -431,7 +429,7 @@ def _selftest() -> None:
     assert REASONING_LADDER[1][0] == "openrouter"
     assert REASONING_LADDER[4][0] == "groq"
     # Verify BASIC_LADDER starts with least-advanced models
-    assert BASIC_LADDER[0] == ("gemini", "gemini-2.5-flash-lite")
+    assert BASIC_LADDER[0] == ("gemini", "gemini-3.1-flash-lite")
     assert classify_task("Extract ticker symbol", task="auto") == "basic"
     assert classify_task("Analyze market risk and audit this bet", task="auto") == "reasoning"
     # Verify zero-wait cooldown works
