@@ -179,10 +179,24 @@ def gemini_generate(client, contents, config=None):
             print(f"[GEMINI] Échec sur {m_name} : {str(e)[:160]}", flush=True)
     raise last_err if last_err else RuntimeError("Gemini: aucun modèle essayé.")
 
-def gemini_structured(prompt, schema, temperature=0.0):
+def gemini_structured(prompt, schema, temperature=0.0, task="reasoning"):
+    # Primary: cross-provider zero-wait routing (Gemini 3.5+ / Groq / OpenRouter :free)
+    try:
+        import llm_router
+        data = llm_router.generate_json(
+            prompt,
+            task=task,
+            temperature=temperature,
+            timeout=90 if task == "reasoning" else 45,
+            schema=schema.model_json_schema(),
+        )
+        if data is not None:
+            return schema.model_validate(data)
+    except Exception as e:
+        print(f"[LLM_ROUTER] fallback Gemini SDK ({str(e)[:140]})", flush=True)
     client = get_gemini_client()
     if client is None:
-        raise RuntimeError("GEMINI_API_KEY absente ou google-genai non installé.")
+        raise RuntimeError("Aucun provider LLM disponible (GEMINI/GROQ/OPENROUTER).")
     resp = gemini_generate(client, contents=prompt, config=types.GenerateContentConfig(
         response_mime_type="application/json", response_schema=schema, temperature=temperature))
     return schema.model_validate_json(resp.text)
@@ -251,11 +265,11 @@ REVIEW:
 
 
 def llm_review(prompt):
-    return gemini_structured(prompt, ArticleReview, temperature=0.2)
+    return gemini_structured(prompt, ArticleReview, temperature=0.2, task="reasoning")
 
 
 def llm_final(text):
-    return gemini_structured(FINAL_PROMPT.format(sections=", ".join(SECTIONS), text=text), FinalAssessment)
+    return gemini_structured(FINAL_PROMPT.format(sections=", ".join(SECTIONS), text=text), FinalAssessment, task="basic")
 
 
 # ==========================================
