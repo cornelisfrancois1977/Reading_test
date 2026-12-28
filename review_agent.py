@@ -39,6 +39,9 @@ import re
 import json
 import time
 import difflib
+import imaplib
+import email
+from email.header import decode_header
 import smtplib
 import tempfile
 import traceback
@@ -179,6 +182,21 @@ def gemini_generate(client, contents, config=None):
             print(f"[GEMINI] Échec sur {m_name} : {str(e)[:160]}", flush=True)
     raise last_err if last_err else RuntimeError("Gemini: aucun modèle essayé.")
 
+def _provider_structured(provider, prompt, schema, temperature=0.2, task="reasoning"):
+    import llm_router
+    data = llm_router.generate_json(
+        prompt,
+        task=task,
+        temperature=temperature,
+        timeout=90 if task == "reasoning" else 45,
+        schema=schema.model_json_schema(),
+        provider_order=[provider],
+    )
+    if data is not None:
+        return schema.model_validate(data)
+    return None
+
+
 def gemini_structured(prompt, schema, temperature=0.0, task="reasoning"):
     # Primary: cross-provider zero-wait routing (Gemini 3.5+ / Groq / OpenRouter :free)
     try:
@@ -200,6 +218,76 @@ def gemini_structured(prompt, schema, temperature=0.0, task="reasoning"):
     resp = gemini_generate(client, contents=prompt, config=types.GenerateContentConfig(
         response_mime_type="application/json", response_schema=schema, temperature=temperature))
     return schema.model_validate_json(resp.text)
+
+
+def committee_review(prompt):
+    """Run all 3 AI providers independently (Gemini, Groq, OpenRouter), average section severities,
+    and synthesize one clean ESL review with zero dashes, zero bullets, and zero verbiage."""
+    providers = ("gemini", "groq", "openrouter")
+    results = []
+    for prov in providers:
+        try:
+            rv = _provider_structured(prov, prompt, ArticleReview, temperature=0.1, task="reasoning")
+            if rv is not None and rv.sections:
+                results.append((prov, rv))
+                print(f"[3-AI] {prov}: OK ({len(rv.sections)} sections)", flush=True)
+            else:
+                print(f"[3-AI] {prov}: no output", flush=True)
+        except Exception as e:
+            print(f"[3-AI] {prov}: failed ({str(e)[:120]})", flush=True)
+
+    if not results:
+        print("[3-AI] fallback to single routed call", flush=True)
+        return gemini_structured(prompt, ArticleReview, temperature=0.1, task="reasoning"), []
+
+    used = [p for p, _ in results]
+    if len(results) == 1:
+        return results[0][1], used
+
+    # Average severity across responding providers
+    avg_sev = {}
+    notes_by_sec = {s: [] for s in SECTIONS}
+    for prov, rv in results:
+        seen = {}
+        for sec in rv.sections:
+            if sec.section in SECTIONS and sec.section not in seen:
+                seen[sec.section] = sec
+                notes_by_sec[sec.section].append(f"[{prov}] sev {sec.severity}: {sec.text}")
+        for s, sec in seen.items():
+            avg_sev.setdefault(s, []).append(float(np.clip(sec.severity, 0, 3)))
+
+    synth_block = []
+    for s in SECTIONS:
+        if notes_by_sec[s]:
+            mean_s = int(round(float(np.mean(avg_sev[s]))))
+            synth_block.append(f"{s} (mean severity {mean_s}): " + " | ".join(notes_by_sec[s]))
+
+    synth_prompt = (
+        "Combine these draft reviews from multiple AI reviewers into one final review.\n"
+        "Keep only verified criticisms and keep the consensus severity for each section.\n"
+        "Use simple, clear ESL English. Short direct sentences. Common words only.\n"
+        "NO verbiage, NO filler, NO dashes of any kind, NO hyphens used as punctuation, "
+        "NO bullet points, NO numbered lists, NO markdown, NO bold.\n"
+        "Write one short paragraph per section, maximum 70 words.\n"
+        "Refer to the authors or the article, never you.\n"
+        "Keep page citations like (p. 4) or (section 4).\n\n"
+        "DRAFTS:\n" + "\n".join(synth_block)
+    )
+    try:
+        merged = gemini_structured(synth_prompt, ArticleReview, temperature=0.0, task="reasoning")
+        if merged and merged.sections:
+            # Force consensus rounded mean severity so single outlier cannot skew decision
+            out_secs = []
+            for sec in merged.sections:
+                if sec.section in avg_sev and avg_sev[sec.section]:
+                    sec.severity = int(round(float(np.mean(avg_sev[sec.section]))))
+                out_secs.append(sec)
+            merged.sections = out_secs
+            merged.study_type = results[0][1].study_type or merged.study_type
+            return merged, used
+    except Exception as e:
+        print(f"[3-AI] synthesis fallback to first provider ({str(e)[:120]})", flush=True)
+    return results[0][1], used
 
 
 class SectionReview(BaseModel):
@@ -244,11 +332,12 @@ figures and tables: quality, annotation, concordance with the text, sufficient n
 Severity is your honest judgment of how much each section limits the validity or the usefulness of the article. Do not inflate or deflate.
 
 Style rules for every paragraph, strictly enforced:
-Concise, maximum 80 words per paragraph.
-No bullet points, no numbered lists, no dashes of any kind (no em dash, no en dash, no hyphen used as punctuation), no markdown, no bold.
+Write in simple, clear ESL English. Use short sentences and common words.
+Maximum 70 words per paragraph. No verbiage, no filler, no extra words.
+No bullet points, no numbered lists, no dashes of any kind (no em dash, no en dash, no hyphen), no markdown, no bold.
 Refer to "the authors" or "the article", never "you".
 Cite the marker number for every specific criticism, for example (p. 4) for [Page 4] or (section 4) for [Section 4].
-Neutral, direct, collegial tone. State the problem and, when useful, the fix.
+Neutral, direct tone. State the problem and the fix in plain words.
 No generic praise, no summary of the article, no hedging.
 Never use these words or phrases: delve, notably, it is worth noting, comprehensive, robust, underscores, highlights the importance, valuable insights, in conclusion, overall, landscape, crucial, pivotal, furthermore, moreover.
 Only criticize what you can verify in the text. If a section cannot be assessed, say so in a few words and give severity 0.
@@ -341,12 +430,15 @@ def read_docx(path):
 
 
 def clean(text):
-    text = re.sub(r"\s*[\u2014\u2013]\s*", ", ", text)
-    text = re.sub(r"(?m)^\s*[-*\u2022\u00b7]\s+", "", text)
+    text = re.sub(r"\s*[\u2014\u2013\u2012\u2015]\s*", ", ", text)
+    text = re.sub(r"(?m)^\s*[-*\u2022\u00b7]+\s+", "", text)
     text = re.sub(r"(?m)^\s*\d+[\.\)]\s+", "", text)
-    text = re.sub(r"\*\*|__", "", text)
+    text = re.sub(r"\s+-\s+", ", ", text)
+    text = re.sub(r"(?<=[A-Za-z])-(?=[A-Za-z])", " ", text)
+    text = re.sub(r"\*\*|__|`|\*", "", text)
     text = re.sub(r"(?m)^#+\s*", "", text)
     text = re.sub(r"[ \t]+,", ",", text)
+    text = re.sub(r"[ \t]{2,}", " ", text)
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
@@ -617,7 +709,7 @@ def review_article(state, marked, plain, stem, today, is_docx=False):
         prompt_text = marked[:80000] + "\n\n[... milieu du document tronqué pour limite de contexte ...]\n\n" + marked[-15000:]
     else:
         prompt_text = marked
-    rv = llm_review(build_prompt(prompt_text, pick_exemplars(state)))
+    rv, used_providers = committee_review(build_prompt(prompt_text, pick_exemplars(state)))
     sev_raw, texts = {}, {}
     for s in rv.sections:
         if s.section in SECTIONS and s.section not in texts:
@@ -639,7 +731,8 @@ def review_article(state, marked, plain, stem, today, is_docx=False):
         refs += ("\n" + "\n".join(flags)) if flags else " No problem detected."
     else:
         refs = "Reference check: the reference list could not be parsed automatically."
-    report = f"{body}\n\n{refs}\n\nSuggested recommendation: {DECISION_LABEL[decision]}.\n"
+    ai_line = f"AI reviewers: {", ".join(used_providers) if used_providers else "unknown"}."
+    report = f"{body}\n\n{refs}\n\n{ai_line}\nSuggested recommendation: {DECISION_LABEL[decision]}.\n"
 
     state["pending"][stem] = {"date": today, "study_type": rv.study_type, "agent_raw": sev_raw, "score": round(score, 3),
                               "arm": arm, "decision": decision, "context": ctx, "refs": n_refs, "flagged": len(flags)}
@@ -782,17 +875,170 @@ def send_email(subject, body, attachments=()):
     except Exception as e:
         print(f"[EMAIL] Échec d'envoi ({e}), le rapport reste dans reports/.")
 
+def _gdrive_access_token():
+    cid = (os.environ.get("GDRIVE_CLIENT_ID") or "").strip()
+    csec = (os.environ.get("GDRIVE_CLIENT_SECRET") or "").strip()
+    rtok = (os.environ.get("GDRIVE_REFRESH_TOKEN") or "").strip()
+    if not (cid and csec and rtok):
+        return None
+    r = requests.post(
+        "https://oauth2.googleapis.com/token",
+        data={"client_id": cid, "client_secret": csec, "refresh_token": rtok, "grant_type": "refresh_token"},
+        timeout=20,
+    )
+    if not r.ok:
+        print(f"[GDRIVE] Token error ({r.status_code}): {r.text[:140]}", flush=True)
+        return None
+    return r.json().get("access_token")
+
+
+def pull_gdrive_inbox(state):
+    folder_id = (os.environ.get("GDRIVE_INBOX_ID") or "").strip()
+    if not folder_id or DRY_RUN:
+        return 0
+    token = _gdrive_access_token()
+    if not token:
+        print("[GDRIVE] Missing GDRIVE_CLIENT_ID/SECRET/REFRESH_TOKEN, skipping Drive pull.", flush=True)
+        return 0
+    headers = {"Authorization": f"Bearer {token}"}
+    q = f"'{folder_id}' in parents and trashed=false"
+    resp = requests.get(
+        "https://www.googleapis.com/drive/v3/files",
+        headers=headers,
+        params={"q": q, "fields": "files(id,name,mimeType)", "pageSize": 100},
+        timeout=25,
+    )
+    if not resp.ok:
+        print(f"[GDRIVE] List error ({resp.status_code}): {resp.text[:140]}", flush=True)
+        return 0
+    files = resp.json().get("files", [])
+    os.makedirs(INBOX_DIR, exist_ok=True)
+    downloaded = 0
+    for f in files:
+        name = f.get("name", "")
+        if not name.lower().endswith((".pdf", ".docx")) or name.startswith("~$"):
+            continue
+        stem = Path(name).stem
+        if stem in state.get("learned", []) or stem in state.get("pending", {}):
+            continue
+        dest = Path(INBOX_DIR) / name
+        if dest.exists():
+            continue
+        dl = requests.get(
+            f"https://www.googleapis.com/drive/v3/files/{f['id']}",
+            headers=headers,
+            params={"alt": "media"},
+            timeout=60,
+        )
+        if dl.ok and dl.content:
+            dest.write_bytes(dl.content)
+            downloaded += 1
+            print(f"[GDRIVE] Downloaded {name} ({len(dl.content)} bytes)", flush=True)
+        else:
+            print(f"[GDRIVE] Download failed for {name} ({dl.status_code})", flush=True)
+    print(f"[GDRIVE] Checked folder {folder_id}: {len(files)} file(s), {downloaded} new.", flush=True)
+    return downloaded
+
+
+def parse_decision_reply(body_text):
+    """Extract DECISION: ACCEPT|MINOR|MAJOR|REJECT from the top lines of a user reply email."""
+    for raw in (body_text or "").splitlines()[:8]:
+        line = raw.strip()
+        if not line:
+            continue
+        if line.startswith(">"):
+            break
+        m = re.match(r"(?i)^decision\s*:\s*(accept|minor|major|reject)\b", line)
+        if m:
+            return m.group(1).lower()
+        if line.lower().startswith("on ") and "wrote:" in line.lower():
+            break
+    return None
+
+
+def _decode_mime_str(val):
+    if not val:
+        return ""
+    parts = decode_header(val)
+    out = []
+    for txt_part, enc in parts:
+        if isinstance(txt_part, bytes):
+            out.append(txt_part.decode(enc or "utf-8", errors="ignore"))
+        else:
+            out.append(str(txt_part))
+    return "".join(out)
+
+
+def _extract_email_plain(msg):
+    if msg.is_multipart():
+        for part in msg.walk():
+            ctype = part.get_content_type()
+            disp = str(part.get("Content-Disposition") or "")
+            if ctype == "text/plain" and "attachment" not in disp.lower():
+                payload = part.get_payload(decode=True) or b""
+                return payload.decode(part.get_content_charset() or "utf-8", errors="ignore")
+        return ""
+    payload = msg.get_payload(decode=True) or b""
+    return payload.decode(msg.get_content_charset() or "utf-8", errors="ignore")
+
+
+def poll_gmail_decisions(state):
+    """Check Gmail via IMAP for replies to 'Review draft: <stem>' with DECISION: ... at the top."""
+    if DRY_RUN or not state.get("pending"):
+        return 0
+    sender, password = os.environ.get("EMAIL_SENDER"), os.environ.get("EMAIL_PASSWORD")
+    if not (sender and password):
+        return 0
+    matched = 0
+    try:
+        mail = imaplib.IMAP4_SSL("imap.gmail.com", 993)
+        mail.login(sender, password)
+        mail.select("INBOX")
+        for stem in list(state["pending"].keys()):
+            if (Path(FINAL_DIR) / f"{stem}.txt").exists():
+                continue
+            status, data = mail.search(None, f'(SUBJECT "{stem}")')
+            if status != "OK" or not data or not data[0]:
+                continue
+            ids = data[0].split()[-10:]
+            for msg_id in reversed(ids):
+                st, msg_data = mail.fetch(msg_id, "(RFC822)")
+                if st != "OK" or not msg_data or not msg_data[0]:
+                    continue
+                msg = email.message_from_bytes(msg_data[0][1])
+                subj = _decode_mime_str(msg.get("Subject", ""))
+                if f"review draft: {stem}".lower() not in subj.lower():
+                    continue
+                body = _extract_email_plain(msg)
+                dec = parse_decision_reply(body)
+                if dec:
+                    write_text(str(Path(FINAL_DIR) / f"{stem}.txt"), f"DECISION: {dec.upper()}\n\n{body.strip()}\n")
+                    print(f"[GMAIL] Captured DECISION: {dec.upper()} for {stem}", flush=True)
+                    matched += 1
+                    break
+        mail.logout()
+    except Exception as e:
+        print(f"[GMAIL] IMAP check skipped ({str(e)[:120]})", flush=True)
+    return matched
+
+
 def run_cycle():
     state = load_state()
     today = datetime.now(ZoneInfo("UTC")).strftime("%Y-%m-%d")
+    poll_gmail_decisions(state)
     promote_decided_reports()
     learned = learn(state, today)
+    pull_gdrive_inbox(state)
     done = review_inbox(state, today)
     write_stats(state)
     save_state(state)
     for pdf, report in done:
         if report:
-            send_email(f"Review draft: {pdf.stem}", report, [(f"{pdf.stem}_review.txt", report)])
+            header = (
+                "Reply to this email with DECISION: ACCEPT, DECISION: MINOR, "
+                "DECISION: MAJOR, or DECISION: REJECT on the first line.\n\n"
+            )
+            send_email(f"Review draft: {pdf.stem}", header + report, [(f"{pdf.stem}_review.txt", report)])
     if learned:
         send_email("Review agent: learning update", "\n".join(compute_stats(state)))
     if not DRY_RUN and not KEEP_PDF:
@@ -804,8 +1050,11 @@ def run_cycle():
 # 8. SELFTEST (sans réseau)
 # ==========================================
 def selftest():
-    global STATE_FILE, INBOX_DIR, REPORT_DIR, FINAL_DIR, STATS_FILE, reference_check, llm_review, llm_final
+    global STATE_FILE, INBOX_DIR, REPORT_DIR, FINAL_DIR, STATS_FILE, reference_check, llm_review, llm_final, committee_review
     assert clean("- point\u2014 deux\n**gras**\n\n\n\nfin") == "point, deux\ngras\n\nfin"
+    assert "-" not in clean("one - two and follow-up test")
+    assert parse_decision_reply("DECISION: MINOR\n\n> quoted") == "minor"
+    assert parse_decision_reply("Reply with DECISION: ACCEPT on the first line") is None
     refs = split_references("Text\nReferences\n1. Smith A. Title one. 2019.\n2. Doe B. Title two. 2020\n12. suite\n3. X. Y.")
     assert [r[0] for r in refs] == [1, 2, 3] and "suite" in refs[1][1]
     assert decide(0.1, "BALANCED") == "accept" and decide(3.0, "BALANCED") == "reject"
@@ -820,13 +1069,14 @@ def selftest():
     assert choose_arm_from_memory(mem, [0.5, 0.5, 0.0, 1.0, 0.0], "BALANCED", rng)[0] == "STRICT"
 
     # cycle complet avec un faux Gemini
-    old = (STATE_FILE, INBOX_DIR, REPORT_DIR, FINAL_DIR, STATS_FILE, reference_check, llm_review, llm_final, os.getcwd())
+    old = (STATE_FILE, INBOX_DIR, REPORT_DIR, FINAL_DIR, STATS_FILE, reference_check, llm_review, llm_final, committee_review, os.getcwd())
     with tempfile.TemporaryDirectory() as tmp:
         os.chdir(tmp)
         STATE_FILE, INBOX_DIR, REPORT_DIR, FINAL_DIR, STATS_FILE = "state/s.json", "inbox", "reports", "final", "stats.md"
         reference_check = lambda plain, **k: (3, ["Reference 2: no matching record found, verify manually."])
         llm_review = lambda prompt: ArticleReview(study_type="retrospective cohort", sections=[
             SectionReview(section=s, severity=2, text="Issue (p. 3) - fix.") for s in SECTIONS])
+        committee_review = lambda prompt: (llm_review(prompt), ["gemini", "groq", "openrouter"])
         llm_final = lambda text: FinalAssessment(decision="minor", sections=[
             FinalSection(section=s, severity=1) for s in SECTIONS])
         d = Document()
@@ -859,8 +1109,8 @@ def selftest():
         save_state(st)
         assert len(load_state()["decision_log"]) == 1
         assert any("agreement" in x for x in compute_stats(st))
-        os.chdir(old[8])
-    STATE_FILE, INBOX_DIR, REPORT_DIR, FINAL_DIR, STATS_FILE, reference_check, llm_review, llm_final = old[:8]
+        os.chdir(old[9])
+    STATE_FILE, INBOX_DIR, REPORT_DIR, FINAL_DIR, STATS_FILE, reference_check, llm_review, llm_final, committee_review = old[:9]
     print("selftest OK")
 
 

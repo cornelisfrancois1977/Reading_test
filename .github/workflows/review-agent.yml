@@ -1,6 +1,8 @@
 name: review-agent
 
 on:
+  schedule:
+    - cron: "15 * * * *"
   push:
     paths:
       - "articles/inbox/**"
@@ -36,7 +38,7 @@ jobs:
       - name: Selftest
         run: python -u review_agent.py --selftest
 
-      - name: Cycle (learn from final/, review articles/inbox/, update stats.md)
+      - name: Cycle (poll Gmail decisions, pull Drive PDFs, 3-AI ESL review, update stats.md)
         timeout-minutes: 10
         env:
           PYTHONUNBUFFERED: "1"
@@ -48,6 +50,10 @@ jobs:
           EMAIL_SENDER: ${{ secrets.EMAIL_SENDER }}
           EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
           EMAIL_RECIPIENT: ${{ secrets.EMAIL_RECIPIENT }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_INBOX_ID: ${{ secrets.GDRIVE_INBOX_ID || vars.GDRIVE_INBOX_ID }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           GEMINI_FALLBACK_MODEL: ${{ vars.GEMINI_FALLBACK_MODEL }}
           KEEP_PDF: ${{ vars.KEEP_PDF }}
@@ -61,4 +67,3 @@ jobs:
           git commit -m "Review agent cycle" || { echo "Nothing to commit"; exit 0; }
           git pull --rebase -X ours
           git push
-
