@@ -876,9 +876,9 @@ def send_email(subject, body, attachments=()):
         print(f"[EMAIL] Échec d'envoi ({e}), le rapport reste dans reports/.")
 
 def _gdrive_access_token():
-    cid = (os.environ.get("GDRIVE_CLIENT_ID") or "").strip()
-    csec = (os.environ.get("GDRIVE_CLIENT_SECRET") or "").strip()
-    rtok = (os.environ.get("GDRIVE_REFRESH_TOKEN") or "").strip()
+    cid = (os.environ.get("G_CLIENT_ID") or os.environ.get("GDRIVE_CLIENT_ID") or "").strip()
+    csec = (os.environ.get("G_CLIENT_SECRET") or os.environ.get("GDRIVE_CLIENT_SECRET") or "").strip()
+    rtok = (os.environ.get("G_REFRESH_TOKEN") or os.environ.get("GDRIVE_REFRESH_TOKEN") or "").strip()
     if not (cid and csec and rtok):
         return None
     r = requests.post(
@@ -898,7 +898,7 @@ def pull_gdrive_inbox(state):
         return 0
     token = _gdrive_access_token()
     if not token:
-        print("[GDRIVE] Missing GDRIVE_CLIENT_ID/SECRET/REFRESH_TOKEN, skipping Drive pull.", flush=True)
+        print("[GDRIVE] Missing G_CLIENT_ID/SECRET/REFRESH_TOKEN (or GDRIVE_*), skipping Drive pull.", flush=True)
         return 0
     headers = {"Authorization": f"Bearer {token}"}
     q = f"'{folder_id}' in parents and trashed=false"
