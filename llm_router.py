@@ -219,13 +219,19 @@ def _discover_future_free_models() -> list[tuple[str, str]]:
         try:
             r = requests.get(GROQ_MODELS_URL, headers={"Authorization": f"Bearer {qkey}", "User-Agent": "Mozilla/5.0 (compatible; llm-router/1.0)"}, timeout=5)
             if r.ok:
+                groq_new = []
                 for item in r.json().get("data", []):
                     mid = (item.get("id") or "").strip()
                     low = mid.lower()
                     if not mid or any(s in low for s in _SKIP_MODEL_SUBSTRINGS):
                         continue
+                    if any(x in low for x in ("compound", "orpheus", "playai", "distil", "tool-use")):
+                        continue
                     if ("groq", mid) not in known:
-                        found.append(("groq", mid))
+                        groq_new.append((item.get("created") or 0, mid))
+                groq_new.sort(reverse=True)
+                for _, mid in groq_new[:2]:
+                    found.append(("groq", mid))
         except Exception:
             pass
 
@@ -298,16 +304,17 @@ def get_ladder(
     has_image: bool = False,
     provider_order: list[str] | None = None,
 ) -> list[tuple[str, str]]:
-    extras = _parse_extra_env() + (_discover_future_free_models() if not has_image else [])
+    explicit_extras = _parse_extra_env()
+    discovered_extras = _discover_future_free_models() if not has_image else []
     if has_image:
         ladder = list(VISION_LADDER)
     else:
         kind = classify_task(prompt, task, has_image=has_image)
         if kind == "basic":
-            ladder = list(BASIC_LADDER) + extras
+            ladder = list(dict.fromkeys(list(BASIC_LADDER) + explicit_extras + discovered_extras))
         else:
-            # Put any explicit overrides / newly discovered free models right at the top
-            ladder = list(dict.fromkeys(extras + list(REASONING_LADDER)))
+            # Explicit env overrides go at the very top; auto-discovered models act as safe fallbacks
+            ladder = list(dict.fromkeys(explicit_extras + list(REASONING_LADDER) + discovered_extras))
     if provider_order:
         allowed = {p.strip().lower() for p in provider_order if p.strip()}
         ladder = [pair for pair in ladder if pair[0] in allowed]
@@ -387,7 +394,10 @@ def _call_one_openai_compat(
         extra_headers: dict[str, str] = {}
     elif provider == "openrouter":
         url = OPENROUTER_URL
-        extra_headers = {"X-Title": "Free-LLM-Router"}
+        extra_headers = {
+            "HTTP-Referer": "https://github.com/cornelisfrancois1977",
+            "X-Title": "Free-LLM-Router",
+        }
         if model != "openrouter/free" and not model.endswith(":free"):
             model = "openrouter/free"
     else:
@@ -418,13 +428,17 @@ def _call_one_openai_compat(
     if json_mode or schema:
         payload["response_format"] = {"type": "json_object"}
 
+    headers = {
+        "Authorization": f"Bearer {key}",
+        "Content-Type": "application/json",
+        "User-Agent": "Mozilla/5.0 (compatible; llm-router/1.0)",
+        **extra_headers,
+    }
     try:
-        resp = requests.post(
-            url,
-            headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json", "User-Agent": "Mozilla/5.0 (compatible; llm-router/1.0)", **extra_headers},
-            json=payload,
-            timeout=timeout,
-        )
+        resp = requests.post(url, headers=headers, json=payload, timeout=timeout)
+        if resp.status_code == 400 and "response_format" in payload:
+            payload_no_rf = {k: v for k, v in payload.items() if k != "response_format"}
+            resp = requests.post(url, headers=headers, json=payload_no_rf, timeout=timeout)
         if resp.status_code == 404:
             _cooldown(provider, model, 3600)
             _bump(f"{provider}:{model}:404")
@@ -437,13 +451,20 @@ def _call_one_openai_compat(
             _cooldown(provider, model, 30)
             _bump(f"{provider}:{model}:http_{resp.status_code}")
             return None, model
-        resp.raise_for_status()
+        if not resp.ok:
+            body = (resp.text or "").replace("\n", " ")[:220]
+            _cooldown(provider, model, 300 if resp.status_code in (401, 403) else 30)
+            _bump(f"{provider}:{model}:http_{resp.status_code}")
+            print(f"[LLM_ROUTER][{provider.upper()}] {model} HTTP {resp.status_code}: {body}")
+            return None, model
         data = resp.json()
-        text = (data["choices"][0]["message"]["content"] or "").strip()
+        msg = (data.get("choices") or [{}])[0].get("message") or {}
+        text = (msg.get("content") or "").strip()
         actual = data.get("model") or model
         if text:
             _bump(f"{provider}:{actual}:ok")
             return text, actual
+        print(f"[LLM_ROUTER][{provider.upper()}] {model} empty content")
     except Exception as e:
         _cooldown(provider, model, 30)
         _bump(f"{provider}:{model}:err")
