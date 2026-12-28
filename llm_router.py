@@ -460,10 +460,16 @@ def _call_one_openai_compat(
         data = resp.json()
         msg = (data.get("choices") or [{}])[0].get("message") or {}
         text = (msg.get("content") or "").strip()
+        if not text:
+            # Some free reasoning models emit text inside reasoning/reasoning_content when hitting token limits
+            alt = (msg.get("reasoning") or msg.get("reasoning_content") or "").strip()
+            if alt and "{" in alt and "}" in alt:
+                text = alt
         actual = data.get("model") or model
         if text:
             _bump(f"{provider}:{actual}:ok")
             return text, actual
+        _bump(f"{provider}:{model}:empty")
         print(f"[LLM_ROUTER][{provider.upper()}] {model} empty content")
     except Exception as e:
         _cooldown(provider, model, 30)
