@@ -731,7 +731,8 @@ def review_article(state, marked, plain, stem, today, is_docx=False):
         refs += ("\n" + "\n".join(flags)) if flags else " No problem detected."
     else:
         refs = "Reference check: the reference list could not be parsed automatically."
-    ai_line = f"AI reviewers: {", ".join(used_providers) if used_providers else "unknown"}."
+    ai_providers = ", ".join(used_providers) if used_providers else "unknown"
+    ai_line = f"AI reviewers: {ai_providers}."
     report = f"{body}\n\n{refs}\n\n{ai_line}\nSuggested recommendation: {DECISION_LABEL[decision]}.\n"
 
     state["pending"][stem] = {"date": today, "study_type": rv.study_type, "agent_raw": sev_raw, "score": round(score, 3),
