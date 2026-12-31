@@ -106,7 +106,7 @@ _BASIC_HINTS = (
 )
 _SKIP_MODEL_SUBSTRINGS = (
     "whisper", "tts", "audio", "transcribe", "embed", "rerank", "guard", "safety",
-    "image", "nano-banana", "veo", "lyria", "omni", "live", "moderation", "robotics",
+    "image", "nano-banana", "veo", "lyria", "omni", "live", "moderation", "robotics", "toolcall", "tool-call", "tool_call",
 )
 
 LLM_DEFAULT_TASK = os.environ.get("LLM_DEFAULT_TASK", "reasoning").strip().lower()
@@ -369,9 +369,10 @@ def _call_one_gemini(
             _bump(f"gemini:{model}:ok")
             return text
     except Exception as e:
-        _cooldown("gemini", model, 30)
+        cd = 3600 if isinstance(e, requests.exceptions.Timeout) else 30
+        _cooldown("gemini", model, cd)
         _bump(f"gemini:{model}:err")
-        print(f"[LLM_ROUTER][GEMINI] {model} skip: {e}")
+        print(f"[LLM_ROUTER][GEMINI] {model} skip (cooldown {cd}s): {e}")
     return None
 
 
@@ -453,7 +454,14 @@ def _call_one_openai_compat(
             return None, model
         if not resp.ok:
             body = (resp.text or "").replace("\n", " ")[:220]
-            _cooldown(provider, model, 300 if resp.status_code in (401, 403) else 30)
+            low_body = body.lower()
+            if resp.status_code in (401, 403):
+                cd = 300
+            elif "non-empty 'tools' array" in low_body or "toolcall" in low_body:
+                cd = 3600
+            else:
+                cd = 30
+            _cooldown(provider, model, cd)
             _bump(f"{provider}:{model}:http_{resp.status_code}")
             print(f"[LLM_ROUTER][{provider.upper()}] {model} HTTP {resp.status_code}: {body}")
             return None, model
@@ -472,9 +480,10 @@ def _call_one_openai_compat(
         _bump(f"{provider}:{model}:empty")
         print(f"[LLM_ROUTER][{provider.upper()}] {model} empty content")
     except Exception as e:
-        _cooldown(provider, model, 30)
+        cd = 3600 if isinstance(e, requests.exceptions.Timeout) else 30
+        _cooldown(provider, model, cd)
         _bump(f"{provider}:{model}:err")
-        print(f"[LLM_ROUTER][{provider.upper()}] {model} skip: {e}")
+        print(f"[LLM_ROUTER][{provider.upper()}] {model} skip (cooldown {cd}s): {e}")
     return None, model
 
 
