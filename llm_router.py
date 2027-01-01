@@ -559,25 +559,33 @@ def generate_json(
     schema: dict[str, Any] | None = None,
     provider_order: list[str] | None = None,
 ) -> tuple[dict[str, Any] | list[Any] | None, str | None]:
-    raw, used = generate_text(
-        prompt,
-        task=task,
-        json_mode=True,
-        temperature=temperature,
-        timeout=timeout,
-        image_bytes=image_bytes,
-        image_mime=image_mime,
-        schema=schema,
-        provider_order=provider_order,
-        return_meta=True,
-    )
-    if not raw:
-        return None, used
-    try:
-        return json.loads(_strip_json_fences(raw)), used
-    except Exception as e:
-        print(f"[LLM_ROUTER] JSON parse failed from {used}: {e}")
-        return None, used
+    """Rotate across providers until one returns valid parsed JSON."""
+    order = provider_order or list(globals().get("LLM_PROVIDER_ORDER", ["gemini", "groq", "openrouter"]))
+    seen: set[str] = set()
+    providers = [p for p in order if not (p in seen or seen.add(p))]
+    last_used: str | None = None
+    for prov in providers:
+        raw, used = generate_text(
+            prompt,
+            task=task,
+            json_mode=True,
+            temperature=temperature,
+            timeout=timeout,
+            image_bytes=image_bytes,
+            image_mime=image_mime,
+            schema=schema,
+            provider_order=[prov],
+            return_meta=True,
+        )
+        if not raw:
+            continue
+        last_used = used
+        try:
+            return json.loads(_strip_json_fences(raw)), used
+        except Exception as e:
+            print(f"[LLM_ROUTER] JSON parse failed from {used}, trying next provider: {e}")
+            continue
+    return None, last_used
 
 
 def _selftest() -> None:
